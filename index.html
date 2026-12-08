@@ -7,31 +7,85 @@
 <link rel="icon" href="data:,">
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:#0d1530;color:#e8eefc;font-family:"Hiragino Sans","Noto Sans CJK JP","Yu Gothic UI",Meiryo,sans-serif;font-size:15px;line-height:1.6}
-.wrap{max-width:1000px;margin:0 auto;padding:10px 14px 30px}
-header{display:flex;align-items:center;gap:20px;flex-wrap:wrap}
-h1{font-size:22px;margin:6px 0}
-button{font:inherit;background:#23325f;color:#fff;border:1px solid #4a5e9c;border-radius:8px;padding:6px 13px;cursor:pointer}
-button:hover:not(:disabled){background:#32467f}
-button:disabled{opacity:.35;cursor:default}
-button.on:hover:not(:disabled){background:#a9d0ff;color:#0d1530}
+body{margin:0;background:#0d1530;color:#e8eefc;font-family:"Hiragino Sans","Noto Sans CJK JP","Yu Gothic UI",Meiryo,sans-serif;font-size:15px;line-height:1.6;-webkit-tap-highlight-color:transparent}
+.wrap{max-width:1000px;margin:0 auto;padding:8px 14px 30px}
+header{display:flex;align-items:center;gap:16px;margin-bottom:6px}
+h1{font-size:21px;margin:4px 0;white-space:nowrap}
+button{font:inherit;background:#1d2b58;color:#fff;border:1px solid #33467e;border-radius:12px;padding:6px 13px;cursor:pointer;transition:background .15s,transform .08s}
+button:hover:not(:disabled){background:#2a3c72}
+button:active:not(:disabled){transform:scale(.97)}
+button:disabled{opacity:.3;cursor:default}
 button.on{background:#7fb8ff;color:#0d1530;border-color:#7fb8ff;font-weight:bold}
+button.on:hover:not(:disabled){background:#a9d0ff}
 button.main{background:#e9a33b;color:#231500;border-color:#e9a33b;font-weight:bold}
 button.main:hover:not(:disabled){background:#ffbb55}
+button.ghost{background:none;border-color:transparent;color:#bcc8ea}
+button.ghost:hover:not(:disabled){background:#1d2b58}
+.icon{padding:4px 10px;min-width:40px;font-size:18px;line-height:1.4}
+.tabs{display:flex;background:#16224a;border-radius:12px;padding:3px;gap:2px}
+.tabs button{background:none;border:none;border-radius:9px;padding:6px 14px;color:#c6d2f0;white-space:nowrap}
+.tabs button.on{background:#7fb8ff;color:#0d1530}
+#snd{margin-left:auto;background:none;border:none;font-size:20px}
 .row{display:flex;gap:7px;flex-wrap:wrap;align-items:center;margin:6px 0}
 [hidden]{display:none!important}
+.lead{margin:6px 0}
+details.help{background:#141f45;border-radius:10px;padding:4px 12px;margin:6px 0}
+details.help summary{cursor:pointer;color:#9fd0ff;list-style:none}
+details.help summary::-webkit-details-marker{display:none}
+details.help summary:before{content:"？";display:inline-block;width:1.4em;height:1.4em;line-height:1.4em;text-align:center;border-radius:50%;background:#2a3c72;color:#fff;font-size:12px;margin-right:6px;vertical-align:1px}
 #list{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-top:12px}
 .card{padding:8px;text-align:center;line-height:1.4}
 .card canvas{width:100%;max-width:170px;display:block;margin:0 auto}
 .stars{color:#ffd35a;letter-spacing:2px;font-size:18px}
-#play{display:flex;gap:16px;flex-wrap:wrap}
+#play{display:flex;gap:20px;flex-wrap:wrap}
 #left{width:600px;max-width:100%}
 #right{flex:1;min-width:300px}
-#board{width:100%;background:#131e42;border-radius:12px;cursor:crosshair;touch-action:none;display:block}
+#stageBar{display:flex;align-items:center;gap:6px;margin:2px 0 6px}
+#stageBar .ttl{flex:1;min-width:0;line-height:1.3}
+#stageBar .ttl b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#parText{color:#ffd9a0;font-size:13px}
+#boardWrap{position:relative;margin:0 auto}
+#board{width:100%;background:#131e42;border-radius:14px;cursor:crosshair;touch-action:none;display:block;margin:0 auto}
+#board.bloom{animation:bloom .75s cubic-bezier(.2,.9,.3,1.2)}
+@keyframes bloom{from{transform:scale(.82) rotate(-8deg);opacity:.5}to{transform:none;opacity:1}}
 #prev{width:100%;max-width:340px;display:block;margin:0 auto}
-#status{font-weight:bold;color:#bfe0ff}
-#msg{min-height:1.6em;color:#ffd9a0}
-#result{background:#1a2751;border-radius:10px;padding:8px 12px;margin:6px 0}
+#right #prev{max-width:290px}
+#right #below{margin-top:6px}
+#prevBox.dock{position:absolute;top:8px;right:8px;width:34%;background:rgba(13,21,48,.88);border:1px solid #33467e;border-radius:12px;padding:3px 4px 4px;z-index:1;cursor:zoom-in}
+#prevBox.dock.big{width:72%;cursor:zoom-out}
+#prevBox.dock #prevTitle{font-size:11px;text-align:center;line-height:1.5}
+#prevBox.dock #prevTitle small{display:none}
+#boardWrap.opened #prevBox.dock{display:none}
+#chip{position:absolute;left:10px;top:8px;font-size:13px;color:#bfe0ff;background:rgba(13,21,48,.8);border-radius:8px;padding:1px 8px;pointer-events:none;display:none}
+#status{color:#9fb0d8;font-size:13px;text-align:center}
+#msg{min-height:1.5em;color:#ffd9a0;text-align:center;font-size:14px}
+#controls{display:flex;flex-direction:column;gap:8px}
+.frow{display:grid;grid-template-columns:repeat(4,1fr) auto;gap:6px}
+.frow button[data-f]{display:flex;flex-direction:column;align-items:center;gap:1px;padding:5px 2px 4px;font-size:13px}
+.frow svg{width:30px;height:30px}
+.crow{display:flex;gap:6px;align-items:stretch}
+.crow .tool{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;font-size:14px}
+.crow .tool svg{width:20px;height:20px}
+.side{display:flex;flex-direction:column;gap:4px}
+.side button{padding:3px 8px;font-size:13px}
+#open{width:100%;padding:12px;font-size:19px;border-radius:14px;box-shadow:0 4px 0 #a86d16}
+#open:active:not(:disabled){transform:translateY(2px);box-shadow:0 2px 0 #a86d16}
+#open:disabled{box-shadow:none}
+#result{background:#1a2751;border-radius:12px;padding:10px 14px;margin:8px 0}
+.meter{height:10px;background:#0d1530;border-radius:5px;position:relative;margin:6px 0 2px;overflow:hidden}
+.meter i{position:absolute;left:0;top:0;bottom:0;background:#7fb8ff;border-radius:5px}
+.meter i.ok{background:#ffd35a}
+.meter u{position:absolute;left:85%;top:0;bottom:0;width:2px;background:#e9a33b}
+#cheer{position:absolute;inset:0;pointer-events:none;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;border-radius:14px}
+#cheer .cs{font-size:58px;color:#ffd35a;text-shadow:0 3px 10px rgba(0,0,0,.6);letter-spacing:6px}
+#cheer .cs span{display:inline-block;animation:pop .45s cubic-bezier(.3,1.6,.5,1) both}
+#cheer .cs span.off{color:#4a5a88}
+#cheer .ct{font-size:22px;font-weight:bold;color:#fff;background:rgba(13,21,48,.82);border-radius:20px;padding:2px 18px;margin-top:4px;animation:pop .4s .1s both}
+#cheer .fl{position:absolute;top:-30px;color:#fbf5e9;opacity:.85;animation:fall linear both}
+#cheer.fade{transition:opacity .6s;opacity:0}
+@keyframes pop{from{transform:scale(0);opacity:0}to{transform:none;opacity:1}}
+@keyframes fall{to{transform:translate(var(--dx),calc(var(--h) + 60px)) rotate(200deg);opacity:0}}
+@media(prefers-reduced-motion:reduce){#board.bloom,#cheer *{animation:none!important}}
 textarea{width:100%;background:#0a1026;color:#cfe0ff;border:1px solid #4a5e9c;border-radius:6px;font-family:monospace;font-size:12px;padding:6px}
 small,.dim{color:#9fb0d8}
 #book{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}
@@ -40,20 +94,29 @@ small,.dim{color:#9fb0d8}
 #book button{font-size:12px;padding:1px 8px}
 article{max-width:720px}
 article a{color:#9fd0ff;word-break:break-all}
-#board,#lab{margin:0 auto}
-#lab{width:100%;background:#131e42;border-radius:12px;display:block;touch-action:none;cursor:crosshair}
+#lab{margin:0 auto}
+#lab{width:100%;background:#131e42;border-radius:14px;display:block;touch-action:none;cursor:crosshair}
 #labView{display:flex;gap:16px;flex-wrap:wrap}
 #labLeft{width:600px;max-width:100%}
 #labSide{flex:1;min-width:280px}
 #labSide label{display:inline-block;margin-right:12px;white-space:nowrap}
 #labT{width:100%}
-select,input[type=number]{font:inherit;background:#23325f;color:#fff;border:1px solid #4a5e9c;border-radius:8px;padding:5px}
-#confirm{position:absolute;left:8px;right:8px;top:8px;z-index:2;margin:0;padding:10px 12px;background:rgba(40,28,8,.96);border:1px solid #e9a33b;border-radius:10px}
+#labFold{padding:8px 22px;font-size:17px;border-radius:14px}
+select,input[type=number]{font:inherit;background:#1d2b58;color:#fff;border:1px solid #33467e;border-radius:10px;padding:5px}
+#confirm{position:absolute;left:8px;right:8px;top:8px;z-index:3;margin:0;padding:10px 12px;background:rgba(40,28,8,.96);border:1px solid #e9a33b;border-radius:10px}
 #daily .card{display:flex;gap:12px;align-items:center;text-align:left}
 .link{background:none;border:none;color:#9fd0ff;text-decoration:underline;padding:0}
 .link:hover:not(:disabled){background:none;color:#cfe8ff}
-@media(max-width:760px){#list{grid-template-columns:repeat(3,minmax(0,1fr))}#book{grid-template-columns:repeat(4,1fr)}}
-@media(max-width:480px){#list{grid-template-columns:repeat(2,minmax(0,1fr))}h1{font-size:19px}}
+@media(max-width:760px){
+ #list{grid-template-columns:repeat(3,minmax(0,1fr))}#book{grid-template-columns:repeat(4,1fr)}
+ header{flex-wrap:wrap;gap:4px 10px}
+ header .tabs{order:3;width:100%}
+ header .tabs button{flex:1;padding:6px 2px;font-size:14px}
+ #chip{display:block}
+ #play{gap:8px}
+ #right{min-width:0;width:100%}
+}
+@media(max-width:480px){#list{grid-template-columns:repeat(2,minmax(0,1fr))}h1{font-size:19px}.wrap{padding:6px 10px 30px}}
 article h2{font-size:18px;border-bottom:1px solid #4a5e9c;margin-top:26px}
 #labResult{position:absolute;left:8px;right:8px;top:40px;background:rgba(20,28,60,.93);border:2px solid #ffc83d;border-radius:12px;text-align:center;padding:8px;pointer-events:none;font-size:18px}
 #labResult b{font-size:38px}#labResult .stars{font-size:32px}#labResult small{color:#9fb0d8}
@@ -64,56 +127,63 @@ article h2{font-size:18px;border-bottom:1px solid #4a5e9c;margin-top:26px}
 <div class="wrap">
 <header>
   <h1>❄ 折って一刀</h1>
-  <nav class="row">
-    <button id="tabStage">ステージ</button>
-    <button id="tabFree">自由に遊ぶ</button>
-    <button id="tabLab">一刀研究室</button>
-    <button id="tabHow">しくみ</button><button id="snd" style="font-size:12px">🔇 音：オフ</button>
+  <nav class="tabs" role="tablist">
+    <button id="tabStage">ステージ</button><button id="tabFree">自由に遊ぶ</button><button id="tabLab">研究室</button><button id="tabHow">しくみ</button>
   </nav>
+  <button id="snd" class="icon" title="音：オフ" aria-label="音：オフ">🔇</button>
 </header>
 
 <section id="listView">
-  <p>丸い紙を折って、切って、開く。お題と同じ模様を、<b>少ない折り・少ない切り</b>で作ろう。<br>
-  <small>★ 一致率85%以上　★★ 折りがパー以内　★★★ 切りもパー以内で、紙がひとつながり（「開いて採点」で記録）</small></p>
+  <p class="lead">丸い紙を折って、切って、開く。お題と同じ模様を作ろう。</p>
+  <details class="help"><summary>★の集め方</summary>
+  <p>★ お題とそっくり（85%以上）<br>★★ 目標の回数以内で折る<br>★★★ 目標の回数以内で切って、紙がバラバラにならない<br>
+  <small>「開いて採点」で記録されます。「きょうのお題」は毎日1問、日付で変わります。前の日のお題は、遊んでいる画面の「くわしく」から開けます。</small></p></details>
   <div class="row" id="daily"></div>
   <div id="list"></div>
 </section>
 
 <section id="playView" hidden>
-  <div class="row" id="stageBar">
-    <button id="back">← 一覧</button>
-    <button id="prevStage">◀</button>
-    <b id="stageName"></b>
-    <button id="nextStage">▶</button>
-    <span class="dim" id="parText"></span>
+  <div id="stageBar">
+    <button id="back" class="icon ghost" title="一覧へ" aria-label="一覧へ">←</button>
+    <button id="prevStage" class="icon ghost" aria-label="前のお題">‹</button>
+    <div class="ttl"><b id="stageName"></b><span id="parText"></span></div>
+    <button id="nextStage" class="icon ghost" aria-label="次のお題">›</button>
     <span class="stars" id="stageStars"></span>
   </div>
   <div id="play">
     <div id="left">
-      <div class="row">
-        折る：<button data-f="2">F2 半分</button><button data-f="3">F3 3つ</button><button data-f="5">F5 5つ</button><button data-f="7">F7 7つ</button>
-        <button id="undo">戻す</button><button id="reset">最初から</button>
-      </div>
-      <div id="status"></div>
-      <div class="row">
-        切る：<button id="toolP">多角形で切り抜く</button><button id="toolL">直線で一刀</button>
-        <button id="open" class="main">開いて採点</button>
-      </div>
-      <div id="msg"></div>
-      <div style="position:relative">
-        <div class="row" id="confirm" hidden><span id="confirmText"></span><button id="yes">新しい紙にする</button><button id="no">やめる</button></div>
+      <div id="boardWrap">
         <canvas id="board" width="600" height="600"></canvas>
+        <div id="chip"></div>
+        <div id="cheer" hidden></div>
+        <div class="row" id="confirm" hidden><span id="confirmText"></span><button id="yes">新しい紙にする</button><button id="no">やめる</button></div>
+      </div>
+      <div id="below">
+        <div id="msg"></div>
+        <div id="controls">
+          <div class="frow">
+            <button data-f="2"></button><button data-f="3"></button><button data-f="5"></button><button data-f="7"></button>
+            <div class="side"><button id="undo" class="ghost">↶ 戻す</button><button id="reset" class="ghost">最初から</button></div>
+          </div>
+          <div class="crow">
+            <button id="toolP" class="tool"><svg viewBox="0 0 20 20"><path d="M3 15 7 4l10 5-6 8z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>かたちで切る</button>
+            <button id="toolL" class="tool"><svg viewBox="0 0 20 20"><path d="M2 17 18 3" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>まっすぐ切る</button>
+          </div>
+          <button id="open" class="main">開いて採点</button>
+          <div id="status"></div>
+        </div>
       </div>
     </div>
     <div id="right">
-      <div id="prevTitle"></div>
-      <canvas id="prev" width="680" height="680"></canvas>
+      <div id="prevBox"><div id="prevTitle"></div><canvas id="prev" width="680" height="680"></canvas></div>
       <div id="result"></div>
-      <details id="codeBox">
-        <summary>折り手順コード</summary>
+      <details class="help" id="codeBox">
+        <summary>くわしく</summary>
+        <p id="prevHelp" class="dim"></p>
+        <p class="dim">折り方と切り方は、文字で書き出したり読み込んだりできます。日付を <code>D 2026-12-08</code> の形で入れて「読み込む」と、その日のお題を開けます。</p>
         <textarea id="code" rows="4" spellcheck="false"></textarea>
         <div class="row"><button id="export">書き出す</button><button id="import">読み込む</button></div>
-        <small>例：F2 F2 F3 | P 0.2,0.1 0.8,0.1 0.5,0.3 ; L 0.9,0 0.6,0.25 out</small>
+        <small>例：F2 F2 F3 | P 0.2,0.1 0.8,0.1 0.5,0.3 ; L 0.9,0 0.6,0.25 out（F2＝半分、F3＝3つ折り、P＝かたち、L＝まっすぐ）</small>
       </details>
     </div>
   </div>
@@ -125,7 +195,7 @@ article h2{font-size:18px;border-bottom:1px solid #4a5e9c;margin-top:26px}
 
 <section id="labView" hidden>
   <div id="labLeft">
-    <div class="row">形：<select id="labPreset"></select><button id="labClear">自分で描く</button><button id="labUndo">1点戻す</button><label><input type="checkbox" id="labSnap" checked>方眼に吸いつける</label></div>
+    <div class="row">形：<select id="labPreset"></select><button id="labClear">自分で描く</button><button id="labUndo" class="ghost">↶ 1点戻す</button><label><input type="checkbox" id="labSnap" checked>方眼に吸いつける</label></div>
     <div id="labMsg" style="min-height:1.6em;color:#ffd9a0"></div>
     <div style="position:relative"><canvas id="lab" width="600" height="600"></canvas><div id="labResult" hidden></div></div>
     <div class="row"><button id="labFold" class="main">折ってみる</button><button id="labGame" hidden>この形をお題にして遊ぶ</button><span id="labWhy" style="color:#ffb35a"></span>
@@ -145,10 +215,12 @@ article h2{font-size:18px;border-bottom:1px solid #4a5e9c;margin-top:26px}
       <label><input type="checkbox" id="labWave"><b style="color:#d58cff">━</b> 波面</label>
     </p>
     <p>波面の時刻 t ＝ <span id="labTv">0</span><input type="range" id="labT" min="0" max="1000" value="0"></p>
-    <p class="dim">波面は、辺を内と外へ同じ速さで平行移動した輪郭です。角が通った跡が骨格になります。</p>
     <p class="dim">頂点はドラッグで動かせます。自分で描くときは、点を順に置いて最初の点を押すと閉じます。</p>
+    <details class="help"><summary>くわしく</summary>
+    <p class="dim">波面は、辺を内と外へ同じ速さで平行移動した輪郭です。角が通った跡が骨格になります。</p>
     <p class="dim">⚠ 計算しているのは折り線の位置だけです。<b>山折り・谷折り（どの紙が上か）は計算していません</b>。「折ってみる」で正しいと言えるのは、たたみ終わりの重なりの形と、切って開いた結果だけです。途中の動きは重ねる様子のイメージで、本当の折る手順ではありません。垂線はどこまでも続くことがあるので、100回曲がったところで打ち切っています（ドラッグ中は30回）。</p>
     <div id="labInfo" class="dim"></div>
+    </details>
   </div>
 </section>
 

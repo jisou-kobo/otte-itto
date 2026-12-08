@@ -496,7 +496,7 @@ function snip(){
   }catch(e){}
 }
 window.Snip=snip;
-el('snd').onclick=()=>{sound=!sound;el('snd').textContent=sound?'🔊 音：オン':'🔇 音：オフ';snip()};
+el('snd').onclick=()=>{sound=!sound;const b=el('snd'),t=sound?'音：オン':'音：オフ';b.textContent=sound?'🔊':'🔇';b.title=t;b.setAttribute('aria-label',t);snip()};
 el('labHint').onclick=()=>{if(anim&&anim.game){anim.game.hint=true;draw()}};
 el('labQuit').onclick=()=>{stopFold();draw()};
 el('labFold').onclick=startFold;
