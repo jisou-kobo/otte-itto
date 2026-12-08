@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>折って一刀 ― 紙きり雪の結晶パズル</title>
+<link rel="icon" href="data:,">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0d1530;color:#e8eefc;font-family:"Hiragino Sans","Noto Sans CJK JP","Yu Gothic UI",Meiryo,sans-serif;font-size:15px;line-height:1.6}
+.wrap{max-width:1000px;margin:0 auto;padding:10px 14px 30px}
+header{display:flex;align-items:center;gap:20px;flex-wrap:wrap}
+h1{font-size:22px;margin:6px 0}
+button{font:inherit;background:#23325f;color:#fff;border:1px solid #4a5e9c;border-radius:8px;padding:6px 13px;cursor:pointer}
+button:hover:not(:disabled){background:#32467f}
+button:disabled{opacity:.35;cursor:default}
+button.on:hover:not(:disabled){background:#a9d0ff;color:#0d1530}
+button.on{background:#7fb8ff;color:#0d1530;border-color:#7fb8ff;font-weight:bold}
+button.main{background:#e9a33b;color:#231500;border-color:#e9a33b;font-weight:bold}
+button.main:hover:not(:disabled){background:#ffbb55}
+.row{display:flex;gap:7px;flex-wrap:wrap;align-items:center;margin:6px 0}
+[hidden]{display:none!important}
+#list{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-top:12px}
+.card{padding:8px;text-align:center;line-height:1.4}
+.card canvas{width:100%;max-width:170px;display:block;margin:0 auto}
+.stars{color:#ffd35a;letter-spacing:2px;font-size:18px}
+#play{display:flex;gap:16px;flex-wrap:wrap}
+#left{width:600px;max-width:100%}
+#right{flex:1;min-width:300px}
+#board{width:100%;background:#131e42;border-radius:12px;cursor:crosshair;touch-action:none;display:block}
+#prev{width:100%;max-width:340px;display:block;margin:0 auto}
+#status{font-weight:bold;color:#bfe0ff}
+#msg{min-height:1.6em;color:#ffd9a0}
+#result{background:#1a2751;border-radius:10px;padding:8px 12px;margin:6px 0}
+textarea{width:100%;background:#0a1026;color:#cfe0ff;border:1px solid #4a5e9c;border-radius:6px;font-family:monospace;font-size:12px;padding:6px}
+small,.dim{color:#9fb0d8}
+#book{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}
+#book div{text-align:center}
+#book canvas{width:100%;cursor:pointer}
+#book button{font-size:12px;padding:1px 8px}
+article{max-width:720px}
+article a{color:#9fd0ff;word-break:break-all}
+#board,#lab{margin:0 auto}
+#lab{width:100%;background:#131e42;border-radius:12px;display:block;touch-action:none;cursor:crosshair}
+#labView{display:flex;gap:16px;flex-wrap:wrap}
+#labLeft{width:600px;max-width:100%}
+#labSide{flex:1;min-width:280px}
+#labSide label{display:inline-block;margin-right:12px;white-space:nowrap}
+#labT{width:100%}
+select,input[type=number]{font:inherit;background:#23325f;color:#fff;border:1px solid #4a5e9c;border-radius:8px;padding:5px}
+#confirm{position:absolute;left:8px;right:8px;top:8px;z-index:2;margin:0;padding:10px 12px;background:rgba(40,28,8,.96);border:1px solid #e9a33b;border-radius:10px}
+#daily .card{display:flex;gap:12px;align-items:center;text-align:left}
+.link{background:none;border:none;color:#9fd0ff;text-decoration:underline;padding:0}
+.link:hover:not(:disabled){background:none;color:#cfe8ff}
+@media(max-width:760px){#list{grid-template-columns:repeat(3,minmax(0,1fr))}#book{grid-template-columns:repeat(4,1fr)}}
+@media(max-width:480px){#list{grid-template-columns:repeat(2,minmax(0,1fr))}h1{font-size:19px}}
+article h2{font-size:18px;border-bottom:1px solid #4a5e9c;margin-top:26px}
+#labResult{position:absolute;left:8px;right:8px;top:40px;background:rgba(20,28,60,.93);border:2px solid #ffc83d;border-radius:12px;text-align:center;padding:8px;pointer-events:none;font-size:18px}
+#labResult b{font-size:38px}#labResult .stars{font-size:32px}#labResult small{color:#9fb0d8}
+#labResult[hidden]{display:none}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <h1>❄ 折って一刀</h1>
+  <nav class="row">
+    <button id="tabStage">ステージ</button>
+    <button id="tabFree">自由に遊ぶ</button>
+    <button id="tabLab">一刀研究室</button>
+    <button id="tabHow">しくみ</button><button id="snd" style="font-size:12px">🔇 音：オフ</button>
+  </nav>
+</header>
+
+<section id="listView">
+  <p>丸い紙を折って、切って、開く。お題と同じ模様を、<b>少ない折り・少ない切り</b>で作ろう。<br>
+  <small>★ 一致率85%以上　★★ 折りがパー以内　★★★ 切りもパー以内で、紙がひとつながり（「開いて採点」で記録）</small></p>
+  <div class="row" id="daily"></div>
+  <div id="list"></div>
+</section>
+
+<section id="playView" hidden>
+  <div class="row" id="stageBar">
+    <button id="back">← 一覧</button>
+    <button id="prevStage">◀</button>
+    <b id="stageName"></b>
+    <button id="nextStage">▶</button>
+    <span class="dim" id="parText"></span>
+    <span class="stars" id="stageStars"></span>
+  </div>
+  <div id="play">
+    <div id="left">
+      <div class="row">
+        折る：<button data-f="2">F2 半分</button><button data-f="3">F3 3つ</button><button data-f="5">F5 5つ</button><button data-f="7">F7 7つ</button>
+        <button id="undo">戻す</button><button id="reset">最初から</button>
+      </div>
+      <div id="status"></div>
+      <div class="row">
+        切る：<button id="toolP">多角形で切り抜く</button><button id="toolL">直線で一刀</button>
+        <button id="open" class="main">開いて採点</button>
+      </div>
+      <div id="msg"></div>
+      <div style="position:relative">
+        <div class="row" id="confirm" hidden><span id="confirmText"></span><button id="yes">新しい紙にする</button><button id="no">やめる</button></div>
+        <canvas id="board" width="600" height="600"></canvas>
+      </div>
+    </div>
+    <div id="right">
+      <div id="prevTitle"></div>
+      <canvas id="prev" width="680" height="680"></canvas>
+      <div id="result"></div>
+      <details id="codeBox">
+        <summary>折り手順コード</summary>
+        <textarea id="code" rows="4" spellcheck="false"></textarea>
+        <div class="row"><button id="export">書き出す</button><button id="import">読み込む</button></div>
+        <small>例：F2 F2 F3 | P 0.2,0.1 0.8,0.1 0.5,0.3 ; L 0.9,0 0.6,0.25 out</small>
+      </details>
+    </div>
+  </div>
+  <div id="bookArea" hidden>
+    <div class="row"><b>図鑑</b><button id="save">いまの結晶を図鑑に入れる</button><small>サムネイルを押すと読み込み（30個まで）</small></div>
+    <div id="book"></div>
+  </div>
+</section>
+
+<section id="labView" hidden>
+  <div id="labLeft">
+    <div class="row">形：<select id="labPreset"></select><button id="labClear">自分で描く</button><button id="labUndo">1点戻す</button><label><input type="checkbox" id="labSnap" checked>方眼に吸いつける</label></div>
+    <div id="labMsg" style="min-height:1.6em;color:#ffd9a0"></div>
+    <div style="position:relative"><canvas id="lab" width="600" height="600"></canvas><div id="labResult" hidden></div></div>
+    <div class="row"><button id="labFold" class="main">折ってみる</button><button id="labGame" hidden>この形をお題にして遊ぶ</button><span id="labWhy" style="color:#ffb35a"></span>
+      <span class="row" id="labPlayer" hidden><button id="labPause">一時停止</button><button id="labBack">1段戻す</button><button id="labFwd">次の段</button><button id="labExit">線の図に戻る</button></span></div>
+    <div class="row" id="labSlide" hidden>1枚ずつ重ねる<input type="range" id="labK" min="0" max="1" value="0" style="flex:1"></div>
+    <div class="row" id="labOnlyBox" hidden><label><input type="checkbox" id="labOnly">たたんだ姿は内側（赤）だけ表示</label></div>
+    <div class="row" id="labGameBox" hidden><button id="labHint">ヒント</button><button id="labQuit">チャレンジをやめる</button></div>
+    <div id="labStats" style="color:#bfe0ff"></div>
+  </div>
+  <div id="labSide">
+    <div id="labMiniBox" hidden><canvas id="labMini" width="360" height="360" style="width:100%;max-width:260px;display:block;margin:0 auto;touch-action:none"></canvas><div id="labHover" style="color:#8fe9ff;text-align:center;min-height:3.2em"></div></div>
+    <p id="labClaim"></p>
+    <p>
+      <label><input type="checkbox" id="labIn" checked><b style="color:#ff6a5c">━</b> 骨格（内側）</label>
+      <label><input type="checkbox" id="labOut" checked><b style="color:#5aa9ff">━</b> 骨格（外側）</label>
+      <label><input type="checkbox" id="labPerp" checked><b style="color:#4fd08a">┅</b> 垂線</label>
+      <label><input type="checkbox" id="labWave"><b style="color:#d58cff">━</b> 波面</label>
+    </p>
+    <p>波面の時刻 t ＝ <span id="labTv">0</span><input type="range" id="labT" min="0" max="1000" value="0"></p>
+    <p class="dim">波面は、辺を内と外へ同じ速さで平行移動した輪郭です。角が通った跡が骨格になります。</p>
+    <p class="dim">頂点はドラッグで動かせます。自分で描くときは、点を順に置いて最初の点を押すと閉じます。</p>
+    <p class="dim">⚠ 計算しているのは折り線の位置だけです。<b>山折り・谷折り（どの紙が上か）は計算していません</b>。「折ってみる」で正しいと言えるのは、たたみ終わりの重なりの形と、切って開いた結果だけです。途中の動きは重ねる様子のイメージで、本当の折る手順ではありません。垂線はどこまでも続くことがあるので、100回曲がったところで打ち切っています（ドラッグ中は30回）。</p>
+    <div id="labInfo" class="dim"></div>
+  </div>
+</section>
+
+<article id="howView" hidden>
+  <h2>1. 折りは素因数分解</h2>
+  <p>半分に折るたびに、紙の重なりは2倍になります。切れ込み1つは重なり2枚ぶんで「とがり」1つになるので、<b>とがりの数 ＝ 重なり ÷ 2</b>。<br>
+  半分折りだけでは 2, 4, 8, 16…枚しか作れません。6つのとがりには 12 ＝ 2×2×3 枚が要るので、どこかで<b>3つ折り</b>が必要です。5つや7つのとがりには、5つ折り・7つ折りが要ります。<br>
+  掛け算は順番を入れ替えても同じなので、F2 F2 F3 F2 も F2 F2 F2 F3 も、できる重なりは 24 枚です。<br>
+  出典：<a href="https://moultano.wordpress.com/2026/05/01/cutting-snowflakes-and-prime-factorization/">https://moultano.wordpress.com/2026/05/01/cutting-snowflakes-and-prime-factorization/</a></p>
+  <h2>2. 一刀切り（Fold-and-Cut 定理）</h2>
+  <p>紙をうまく平らに折れば、直線でできた模様はどんなものでも、<b>まっすぐ1回切るだけ</b>で切り出せます（Erik Demaine ほか。straight skeleton 法と disk packing 法の2通りの方法があります）。<br>
+  ステージ6「一刀の星」は、そのいちばんやさしい例のひとつです。ふつうの紙でどこを折るかは <button class="link" data-lab="五芒星">一刀研究室で見る</button>。<br>
+  出典：<a href="https://erikdemaine.org/foldcut/">https://erikdemaine.org/foldcut/</a></p>
+  <h2>3. 300年前の日本から</h2>
+  <p>知られている中でいちばん古い出版物は、<b>1721年の日本の『和国智恵較（わこくちえくらべ）』</b>で、紋を一刀で切り出す問題が載っています。のちには、Betsy Ross が五芒星を一刀で切ってみせたという話（1873年に語られた、真偽は分からない言い伝え）や、Houdini の『Paper Magic』（1922年）にも登場します。<br>
+  出典：<a href="https://erikdemaine.org/foldcut/">https://erikdemaine.org/foldcut/</a></p>
+  <h2>一刀研究室の見かた</h2>
+  <p><b>直線骨格</b>（赤＝内側、青＝外側）は、多角形の辺を同じ速さで平行移動したときに角が通る跡です。<b>垂線</b>（緑の点線）は骨格の節点から辺に直角にのばす折り線で、骨格を越えると隣の辺に直角になるように曲がります。<b>波面</b>は平行移動した輪郭そのものです。<br>
+  垂線はどこまでも続くことがあるので、100回曲がった所で打ち切ります（ドラッグ中は30回）。打ち切った形は、折り線が完全ではありません。</p>
+  <h2>「折ってみる」で正しいこと、イメージであること</h2>
+  <p>紙を折り線でピースに分け、折り線を越えるたびに鏡写しにして、たたんだ位置を計算しています。どの道順でたどっても同じ位置になること、多角形の辺がすべて一直線に重なることを、形ごとに確かめてから表示します。確かめられない形は表示しません。<br>
+  <b>正しいと言えるのは、たたみ終わりの重なりの形と、切って開いた結果です。</b>途中の動きはイメージで、本当の折る順番ではありません。山折り・谷折り（どの紙が上か）は計算していないので、実際の紙でそのまま折れることまでは確かめていません。</p>
+  <h2>紙がひとつながりか</h2>
+  <p>本物の切り紙では、どこにもつながっていない紙は大きさに関係なく落ちます。開いた紙を格子に塗って、2つを調べます。<br>
+  <b>紙くず</b>：本体から離れた紙片が、格子の4画素より大きければ数えます（直径400点なら円の約0.003%。それ以下は格子の境目のゆらぎとみなします）。<br>
+  <b>くびれ</b>：紙のふちを少し削ると離れる部分があるか。細いつなぎ目は本物の紙なら破れます。<br>
+  遊ぶときは直径400点で調べ、くびれは半径の1%を削ります。<b>お手本ときょうのお題は、直径400・800・1200点のどれでも4画素より大きい紙くずが無いこと</b>と、1%・2%・3%削っても分かれないこと（直径400・800点）を確かめた形だけです。</p>
+  <h2>きょうのお題</h2>
+  <p>日付から形が決まります（版4）。上の条件を通った形だけを出します。コード欄に <code>D 2026-12-08</code> の形で入れると、その日のお題を開けます。</p>
+  <h2>このゲームの単純化</h2>
+  <p>紙は丸だけです（3つ折りや5つ折りでも対称がきれいに保てる形だから）。折りは中心から放射状に分ける折りだけ。パズルでは本物の一刀切りの折り線を使っていません（それは「一刀研究室」で扱います）。</p>
+  <h2>折り列ソルバー</h2>
+  <div class="row">とがりの数 <input type="number" id="solveN" min="1" max="24" value="6" style="width:5em"></div>
+  <div id="solveOut"></div>
+</article>
+</div>
+
+<script src="js/skeleton.js"></script>
+<script src="js/connect.js"></script>
+<script src="js/game.js"></script>
+<script src="js/fold.js"></script>
+<script src="js/presets.js"></script>
+<script src="js/lab.js"></script>
+</body>
+</html>
