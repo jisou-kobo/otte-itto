@@ -30,6 +30,8 @@ const HTML_EN = {
   codeEx: 'Example: F2 F2 F3 | P 0.2,0.1 0.8,0.1 0.5,0.3 ; L 0.9,0 0.6,0.25 out (F2 = Half, F3 = Thirds, P = shape, L = straight line)',
   bookH: 'Collection', bookNote: 'Up to 30 · tap one to load', save: 'Save this snowflake',
   copyLink: 'Copy link',
+  makeQ: 'Make this a puzzle', mkHead: 'Make this a puzzle', mkGo: 'Create link',
+  mkNote: 'Anyone who opens the link gets this shape as a puzzle.',
   labClear: '<span class="pc">Draw your own</span><span class="sp">Draw</span>', snapPc: 'Snap to grid', snapSp: 'Grid',
   labFold: 'Fold it', labGame: 'Play this shape as a puzzle',
   labPause: 'Pause', labBack: 'Step back', labFwd: 'Next step', labExit: 'Back to creases',
@@ -63,7 +65,7 @@ const HTML_EN = {
 const ATTR_EN = {
   snd: 'Sound: off', back: 'Back to list', prevStage: 'Previous puzzle', nextStage: 'Next puzzle',
   prevBig: 'Tap to enlarge', prevAria: 'Unfolded preview', undo1: 'Undo', reset1: 'Start over',
-  labPreset: 'Shape', labUndo: 'Undo last point', lang: 'Language: English (日本語に切り替え)', share: 'Share'
+  labPreset: 'Shape', mkName: 'Name (optional)', mkClose: 'Close', mkUrl: 'Puzzle link', labUndo: 'Undo last point', lang: 'Language: English (日本語に切り替え)', share: 'Share'
 };
 
 /* ---------- コードの中の文（[日本語, 英語]。関数なら vars を受け取る） ---------- */
@@ -158,6 +160,25 @@ const D = {
     v => v.today ? `I cleared today’s Otte Itto puzzle (${MON[v.m - 1]} ${v.d}) ${v.s}` : `I cleared the Otte Itto puzzle for ${MON[v.m - 1]} ${v.d} ${v.s}`],
   'sh.copied': ['リンクをコピーしました', 'Link copied'],
   'sh.copyFail': ['コピーできませんでした', 'Couldn’t copy the link'],
+  // 自作のお題
+  'cu.untitled': ['みんなのお題', 'Custom puzzle'],
+  'cu.par': [v => `作った人の回数: ${v.f}回折って${v.c}回切る`, v => `Creator’s count: ${pl(v.f, 'fold', 'folds')}, ${pl(v.c, 'cut', 'cuts')}`],
+  'cu.got': ['もらったお題', 'Puzzles from friends'],
+  'cu.made': ['作ったお題', 'Your puzzles'],
+  'cu.bad': ['このお題は開けません', 'This puzzle link can’t be opened'],
+  'mk.err.read': ['お題のコードが読めません', 'The puzzle code can’t be read'],
+  'mk.err.long': ['お題が長すぎます（コードは600文字まで）', 'The puzzle is too long (600 characters max)'],
+  'mk.err.empty': ['折って切った形だけがお題にできます', 'Only a folded and cut design can be a puzzle'],
+  'mk.err.folds': ['折りは5回までです', 'Up to 5 folds'],
+  'mk.err.cuts': ['切りは6回までです', 'Up to 6 cuts'],
+  'mk.err.pts': ['ひとつの形の点は12個までです', 'Each shape can have up to 12 points'],
+  'mk.err.nothing': ['ほとんど切れていないので、お題にできません', 'Almost nothing is cut away, so it can’t be a puzzle'],
+  'mk.err.apart': ['紙がバラバラになる形はお題にできません（離れた紙くずか、細いくびれがあります）', 'Designs that fall apart can’t be puzzles (there’s a loose scrap or a thin neck)'],
+  'mk.made': ['お題のリンクができました', 'Puzzle link created'],
+  'sh.made': [v => v.n ? `折って一刀でお題『${v.n}』を作りました。解けるかな？` : '折って一刀でお題を作りました。解けるかな？',
+    v => v.n ? `I made an Otte Itto puzzle, “${v.n}” — can you solve it?` : 'I made an Otte Itto puzzle — can you solve it?'],
+  'sh.custom': [v => v.n ? `折って一刀のお題『${v.n}』を${v.s}で解きました（${v.f}回折って${v.c}回切る）` : `折って一刀のみんなのお題を${v.s}で解きました（${v.f}回折って${v.c}回切る）`,
+    v => v.n ? `I solved “${v.n}” in Otte Itto ${v.s} (${pl(v.f, 'fold', 'folds')}, ${pl(v.c, 'cut', 'cuts')})` : `I solved a custom Otte Itto puzzle ${v.s} (${pl(v.f, 'fold', 'folds')}, ${pl(v.c, 'cut', 'cuts')})`],
   // 研究室
   snd: [v => v.on ? '音：オン' : '音：オフ', v => v.on ? 'Sound: on' : 'Sound: off'],
   'lab.fail': [v => '計算できません：' + v.m, v => 'Can’t compute: ' + v.m],

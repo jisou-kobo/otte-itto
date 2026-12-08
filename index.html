@@ -104,6 +104,27 @@ h1{font-size:20px;line-height:1.3;margin:0;display:flex;align-items:center;gap:8
 #shareMenu{position:absolute;left:0;bottom:calc(100% + 8px);z-index:5;min-width:208px;background:var(--s2);box-shadow:var(--sh);border-radius:16px;padding:8px;display:flex;flex-direction:column}
 #shareMenu a,#shareMenu button{display:flex;align-items:center;height:40px;padding:0 12px;border-radius:8px;color:var(--t1);text-decoration:none;font-weight:500;background:transparent;justify-content:flex-start}
 #shareMenu a:hover,#shareMenu button:hover{background:var(--s3)}
+#makeQ{height:48px;flex:none;padding:0 16px}
+#makePanel{background:var(--s1);border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:8px}
+#makePanel .mhead{font-weight:700;color:var(--t1);display:flex;align-items:center;justify-content:space-between;margin:-8px -8px 0 0}
+#mkClose{font-size:18px;font-weight:400;color:var(--t3)}
+#makePanel .mrow{display:flex;gap:8px;align-items:center;position:relative;flex-wrap:wrap}
+#mkForm input{flex:1;min-width:0}
+#mkGo{height:40px;font-size:14px}
+#mkOut{display:flex;flex-direction:column;gap:8px}
+#mkOut small{color:var(--t3)}
+input[type=text]{font:inherit;background:var(--s2);color:var(--t1);border:0;border-radius:12px;height:40px;padding:0 12px;min-width:0}
+input[type=text]::placeholder{color:var(--t3)}
+#mkUrl{width:100%;font-family:monospace;font-size:12px;color:var(--t2)}
+#listMsg{background:var(--s1);border-radius:12px;padding:8px 16px;margin:0 0 16px;color:var(--warn)}
+#listMsg small{display:block;color:var(--t3)}
+.csec{margin-top:32px}
+.clist{display:grid;grid-template-columns:repeat(5,1fr);gap:24px}
+.cwrap{position:relative;display:flex}
+.cwrap .card{width:100%}
+.cwrap .nm{white-space:normal;word-break:break-word;text-align:center;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.cwrap .x{position:absolute;right:4px;top:4px;width:28px;height:28px;padding:0;border-radius:999px;font-size:14px;background:transparent;color:var(--t3)}
+.cwrap .x:hover{background:var(--s2);color:var(--t1)}
 #msg{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);width:max-content;max-width:calc(100% - 32px);background:rgba(13,21,48,.88);color:var(--t1);font-size:12px;line-height:1.5;padding:6px 14px;border-radius:999px;pointer-events:none;text-align:center;z-index:2}
 #msg:empty{display:none}
 #result{font-size:14px;color:var(--t2);line-height:1.5}
@@ -216,7 +237,9 @@ html[lang=en] .crow .seg button{padding:0 4px}
  #daily{padding:16px;gap:16px}
  #daily canvas{width:80px;height:80px}
  #daily .dbtn{display:none}#daily .chev{display:block}
- #list{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+ #list,.clist{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+ #makeQ{height:52px;padding:0 12px}
+ #mkGo{height:44px}input[type=text]{height:44px}
  .card{padding:8px 4px}
  #book{grid-template-columns:repeat(4,1fr)}
  .lead{margin:4px 0 16px}
@@ -241,8 +264,10 @@ html[lang=en] .crow .seg button{padding:0 4px}
 <section id="listView">
   <p class="lead"><span data-i18n="lead">丸い紙を折って、切って、開く。<span class="pc">お題と同じ模様を作ろう。</span></span><button class="txt" id="howStars" data-i18n="howStars">★の集め方</button></p>
   <p id="starsHelp" hidden data-i18n="starsHelp">★ お題とそっくり（85%以上）　★★ 目標の回数以内で折る　★★★ 目標の回数以内で切って、紙がバラバラにならない<br><small>「開いて採点」で記録されます。前の日のお題は、遊んでいる画面の「くわしく」から開けます。</small></p>
+  <p id="listMsg" role="alert" hidden></p>
   <div id="daily" role="button" tabindex="0"></div>
   <div id="list"></div>
+  <div id="customArea"></div>
 </section>
 
 <section id="playView" hidden>
@@ -277,8 +302,17 @@ html[lang=en] .crow .seg button{padding:0 4px}
           <button id="undo" class="icon lbl" title="1つ戻す" aria-label="1つ戻す" data-i18n-attr="title:undo1,aria-label:undo1"><svg viewBox="0 0 20 20"><path d="M7 5L3.5 8.5 7 12M4 8.5h8a4 4 0 010 8h-3" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-i18n="undo">戻す</span></button>
           <button id="reset" class="icon lbl" title="最初から" aria-label="最初から" data-i18n-attr="title:reset1,aria-label:reset1"><svg viewBox="0 0 20 20"><path d="M16 10a6 6 0 11-1.8-4.3M16 3.5v3.2h-3.2" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-i18n="reset">最初</span></button>
         </div>
-        <div class="orow"><button id="share" hidden aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 12.5V3.5M6.5 7 10 3.5 13.5 7M5 10.5v5h10v-5" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-i18n="share">シェア</span></button><button id="open" class="main" data-i18n="open">開いて採点</button>
+        <div class="orow"><button id="makeQ" hidden><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3.5l1.9 4 4.3.5-3.2 3 .9 4.3L10 13.2l-3.9 2.1.9-4.3-3.2-3 4.3-.5z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg><span data-i18n="makeQ">この形をお題にする</span></button><button id="share" class="shbtn" hidden aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 12.5V3.5M6.5 7 10 3.5 13.5 7M5 10.5v5h10v-5" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-i18n="share">シェア</span></button><button id="open" class="main" data-i18n="open">開いて採点</button>
           <div id="shareMenu" role="menu" hidden><a role="menuitem" id="shX" target="_blank" rel="noopener">X</a><a role="menuitem" id="shThreads" target="_blank" rel="noopener">Threads</a><a role="menuitem" id="shLine" target="_blank" rel="noopener">LINE</a><a role="menuitem" id="shBsky" target="_blank" rel="noopener">Bluesky</a><button role="menuitem" id="shCopy" data-i18n="copyLink">リンクをコピー</button></div></div>
+      </div>
+      <div id="makePanel" hidden>
+        <div class="mhead"><span data-i18n="mkHead">この形をお題にする</span><button id="mkClose" class="icon" title="閉じる" aria-label="閉じる" data-i18n-attr="title:mkClose,aria-label:mkClose">×</button></div>
+        <div class="mrow" id="mkForm"><input type="text" id="mkName" maxlength="16" autocomplete="off" placeholder="名前（なくてもOK）" aria-label="名前（なくてもOK）" data-i18n-attr="placeholder:mkName,aria-label:mkName"><button id="mkGo" class="main" data-i18n="mkGo">URLを作る</button></div>
+        <div id="mkOut" hidden>
+          <input type="text" id="mkUrl" readonly aria-label="お題のURL" data-i18n-attr="aria-label:mkUrl">
+          <div class="mrow"><button id="mkCopy" data-i18n="copyLink">リンクをコピー</button><button id="mkShare" class="shbtn" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 12.5V3.5M6.5 7 10 3.5 13.5 7M5 10.5v5h10v-5" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-i18n="share">シェア</span></button></div>
+          <small data-i18n="mkNote">リンクを開いた人に、この形がお題として出ます。</small>
+        </div>
       </div>
       <div id="result"></div>
       <details class="more" id="codeBox">

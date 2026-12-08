@@ -208,7 +208,14 @@ function finishDaily(date,folds,cuts,spare,v2,v3){
   return dailyCache[date]={name:'お題 '+date,code,sameV2,sameV3,folds,cuts,spare,L:layers(folds),parF:folds.length,parC:cuts.length,mask:mask(layers(folds),cuts)};
 }
 const DAILY_KEY='Dv4:';              // お題の版ごとに記録を分ける（旧版の記録は残す）
-const recKey=i=>i===DAILY?DAILY_KEY+dailyDate:i+1;
+const CUSTOM=STAGES.length+1;    // targets のもう1つの枠を、リンクでもらった（作った）お題に使う
+let customName='', customUrl='';
+const recKey=i=>i===DAILY?DAILY_KEY+dailyDate:i===CUSTOM?'C:'+targets[CUSTOM].hash:i+1;
+/* 自作のお題の記録は別のキーに（コードのハッシュごと） */
+const CUST=(()=>{const v=load('otte.custom',{});return {got:Array.isArray(v.got)?v.got:[],made:Array.isArray(v.made)?v.made:[],rec:v.rec&&typeof v.rec==='object'?v.rec:{}}})();
+const saveCust=()=>store('otte.custom',CUST);
+const getRec=i=>i===CUSTOM?CUST.rec[targets[CUSTOM].hash]:records[recKey(i)];
+function setRec(i,r){if(i===CUSTOM){CUST.rec[targets[CUSTOM].hash]=r;saveCust()}else{records[recKey(i)]=r;store('otte.records',records)}}
 function openDaily(date){
   if(!validDate(date))throw new Error(tr('code.date'));
   show('list');                     // 先に今の紙をしまう
@@ -242,7 +249,7 @@ function fitBoards(){
 }
 addEventListener('resize',fitBoards);
 function stopAnim(){cancelAnimationFrame(anim);anim=0}
-function clearTransient(){stopAnim();pending=[];hover=null;opened=false;lastResult=null;$('confirm').hidden=true;hideCheer();$('boardWrap').classList.remove('opened')}
+function clearTransient(){closeMake();stopAnim();pending=[];hover=null;opened=false;lastResult=null;$('confirm').hidden=true;hideCheer();$('boardWrap').classList.remove('opened')}
 
 let fitCache=null;
 function fitView(L){              // くさびを盤面いっぱいに置く大きさと位置
@@ -358,7 +365,8 @@ function updateStatus(){
   const nextUp=mode==='stage'&&opened&&lastResult&&lastResult.stars>0;
   $('open').disabled=!nextUp&&(L===1||(mode==='stage'&&!st.cuts.length));
   $('open').textContent=nextUp?(stage<STAGES.length-1?tr('btn.next'):tr('btn.list')):mode==='stage'?tr('btn.score'):tr('btn.open');
-  $('share').hidden=!nextUp;if(!nextUp)closeShare();
+  $('share').hidden=!nextUp;if(!nextUp&&shareBtn===$('share'))closeShare();
+  $('makeQ').hidden=!(mode==='free'&&opened&&st.cuts.length);
 }
 const pctOf=v=>Math.floor(v*1000+1e-6)/10;      // 表示も合否も記録も小数1桁切り捨て
 const passed=v=>pctOf(v)>=85;
@@ -419,11 +427,11 @@ const starHtml=n=>'★'.repeat(n)+(n<3?`<span class="no">${'☆'.repeat(3-n)}</s
 function updateHead(){
   if(mode!=='stage')return;
   const t=targets[stage];
-  $('stageName').textContent=stage===DAILY?tr('head.daily',{d:dailyDate,e:enDate(dailyDate)}):`${stage+1}. ${stageName(stage)}`;
+  $('stageName').textContent=stage===DAILY?tr('head.daily',{d:dailyDate,e:enDate(dailyDate)}):stage===CUSTOM?customName||tr('cu.untitled'):`${stage+1}. ${stageName(stage)}`;
   if(stage===DAILY&&dailyDate!==today())$('stageName').textContent=tr('head.past',{d:dailyDate,e:enDate(dailyDate,true)});
-  $('parText').textContent=tr('head.par',{f:t.parF,c:t.parC});
-  $('stageStars').innerHTML=starHtml(records[recKey(stage)]?.stars||0);
-  const r=records[recKey(stage)];
+  $('parText').textContent=tr(stage===CUSTOM?'cu.par':'head.par',{f:t.parF,c:t.parC});
+  $('stageStars').innerHTML=starHtml(getRec(stage)?.stars||0);
+  const r=getRec(stage);
   $('prevHelp').innerHTML=tr('help.prev')+(r?tr('help.best',{p:pctOf(r.iou).toFixed(1),m:r.moves}):'');
 }
 
@@ -476,10 +484,10 @@ function judge(){
   let stars=0;
   const conn=connectivity();
   if(passed(v)){stars=1;if(st.folds.length<=t.parF){stars=2;if(st.cuts.length<=t.parC&&conn.ok)stars=3}}
-  const r=records[recKey(stage)]||{stars:0,iou:0,moves:null};
+  const r=getRec(stage)||{stars:0,iou:0,moves:null};
   r.stars=Math.max(r.stars,stars);r.iou=Math.max(r.iou,v);
   if(stars){const m=st.folds.length+st.cuts.length;r.moves=r.moves==null?m:Math.min(r.moves,m)}
-  records[recKey(stage)]=r;store('otte.records',records);
+  setRec(stage,r);
   lastResult={stars,iou:v,conn};
 }
 function openPaper(){
@@ -562,7 +570,7 @@ function show(m,i){
   if(mode==='stage')saved['s'+recKey(stage)]=st; else if(mode==='free')saved.free=st;
   clearTransient();say('');
   mode=m;if(i!=null)stage=i;tool='P';
-  $('listView').hidden=m!=='list';$('howView').hidden=m!=='how';
+  $('listMsg').hidden=true;$('listView').hidden=m!=='list';$('howView').hidden=m!=='how';
   $('playView').hidden=m!=='stage'&&m!=='free';$('labView').hidden=m!=='lab';
   $('tabStage').classList.toggle('on',m==='list'||m==='stage');
   $('tabFree').classList.toggle('on',m==='free');$('tabLab').classList.toggle('on',m==='lab');$('tabHow').classList.toggle('on',m==='how');
@@ -571,13 +579,13 @@ function show(m,i){
   if(m==='stage'||m==='free'){
     const k=m==='free'?'free':'s'+recKey(stage);
     st=saved[k]||(saved[k]={folds:[],cuts:[]});
-    if(m==='stage'){$('prevStage').disabled=stage===0||stage===DAILY;$('nextStage').disabled=stage>=STAGES.length-1}
+    if(m==='stage'){$('prevStage').disabled=stage===0||stage>=DAILY;$('nextStage').disabled=stage>=STAGES.length-1}
     else{$('prevHelp').textContent=tr('help.free');drawBook()}
     render();
   }
 }
 function drawList(){
-  const list=$('list');list.innerHTML='';
+  const list=$('list');list.innerHTML='';drawCustom();
   const date=today(), t=daily(date), box=$('daily'), [y,mo,dd]=date.split('-').map(Number);
   box.innerHTML='';box.append(paperCanvas(224,t.L,t.cuts,viewRot(t.L)));
   box.insertAdjacentHTML('beforeend',`<div class="dt"><div class="note">${tr('daily.note')}</div><div class="dname">${tr('daily.name',{m:mo,d:dd})}</div><div class="stars">${starHtml(records[DAILY_KEY+date]?.stars||0)}</div></div><button class="main dbtn">${tr('daily.btn')}</button><span class="chev">›</span>`);
@@ -649,43 +657,149 @@ function shareData(){
     const [,m,d]=dailyDate.split('-').map(Number);
     return {text:tr('sh.daily',{m,d,s,today:dailyDate===today()}),url:SITE+'#d='+dailyDate};
   }
+  if(stage===CUSTOM)return {text:tr('sh.custom',{n:customName,s,f:st.folds.length,c:st.cuts.length}),url:customUrl};
   return {text:tr('sh.stage',{n:stageName(stage),s,f:st.folds.length,c:st.cuts.length}),url:SITE+'#s='+(stage+1)};
 }
-/* スマホ（指で触る端末）は OS の共有シート、パソコンはリンクの小窓 */
+/* スマホ（指で触る端末）は OS の共有シート、パソコンはリンクの小窓。小窓は押したボタンの上に出す */
 const touchOnly=()=>matchMedia('(hover:none) and (pointer:coarse)').matches;
-function openShareMenu(d){
+let shareCur=null, shareBtn=null;
+function startShare(d,btn){
+  if(!d)return;
+  if(!$('shareMenu').hidden&&shareBtn===btn){closeShare();return}
+  if(navigator.share&&touchOnly()){
+    navigator.share({title:document.title,text:d.text,url:d.url}).catch(e=>{if(e&&e.name!=='AbortError')openShareMenu(d,btn)});
+    return;
+  }
+  openShareMenu(d,btn);
+}
+function openShareMenu(d,btn){
+  closeShare();shareCur=d;shareBtn=btn;btn.parentElement.append($('shareMenu'));
   const enc=encodeURIComponent, both=d.text+'\n'+d.url;
   $('shX').href=`https://x.com/intent/post?text=${enc(d.text)}&url=${enc(d.url)}`;
   $('shThreads').href=`https://www.threads.net/intent/post?text=${enc(both)}`;
   $('shLine').href=`https://social-plugins.line.me/lineit/share?url=${enc(d.url)}`;
   $('shBsky').href=`https://bsky.app/intent/compose?text=${enc(both)}`;
-  $('shareMenu').hidden=false;$('share').setAttribute('aria-expanded','true');
+  $('shareMenu').hidden=false;btn.setAttribute('aria-expanded','true');
 }
-function closeShare(){$('shareMenu').hidden=true;$('share').setAttribute('aria-expanded','false')}
+function closeShare(){$('shareMenu').hidden=true;if(shareBtn)shareBtn.setAttribute('aria-expanded','false')}
 function copyText(text){
   const fallback=()=>{const a=document.createElement('textarea');a.value=text;a.setAttribute('readonly','');a.style.position='fixed';a.style.opacity='0';document.body.append(a);a.select();
     let ok=false;try{ok=document.execCommand('copy')}catch(e){}a.remove();return ok};
   if(navigator.clipboard&&window.isSecureContext)return navigator.clipboard.writeText(text).then(()=>true,()=>fallback());
   return Promise.resolve(fallback());
 }
-$('share').onclick=()=>{
-  const d=shareData();if(!d)return;
-  if(!$('shareMenu').hidden){closeShare();return}
-  if(navigator.share&&touchOnly()){
-    navigator.share({title:document.title,text:d.text,url:d.url}).catch(e=>{if(e&&e.name!=='AbortError')openShareMenu(d)});
-    return;
-  }
-  openShareMenu(d);
-};
+const copied=ok=>say(tr(ok?'sh.copied':'sh.copyFail'));
+$('share').onclick=()=>startShare(shareData(),$('share'));
 $('shareMenu').addEventListener('click',e=>{if(e.target.closest('a'))setTimeout(closeShare,0)});
-$('shCopy').onclick=()=>{const d=shareData();closeShare();if(d)copyText(d.url).then(ok=>say(tr(ok?'sh.copied':'sh.copyFail')))};
-document.addEventListener('pointerdown',e=>{if(!$('shareMenu').hidden&&!e.target.closest('#shareMenu,#share'))closeShare()});
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('shareMenu').hidden){closeShare();$('share').focus()}});
+$('shCopy').onclick=()=>{const d=shareCur;closeShare();if(d)copyText(d.url).then(copied)};
+document.addEventListener('pointerdown',e=>{if(!$('shareMenu').hidden&&!e.target.closest('#shareMenu,.shbtn'))closeShare()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('shareMenu').hidden){closeShare();if(shareBtn)shareBtn.focus()}});
+
+/* ---------- 自作のお題（リンクで渡す。サーバーなし） ----------
+ * URL：#q=<コード>&n=<名前>。コードは読みやすいまま縮める：「 | 」→「~」、空白と「 ; 」→「_」、先頭の 0. → .
+ * 例：F2 F2 F3 | P 0.2,0.1 0.8,0.1 0.5,0.3 ; L 0.9,0 0.6,0.25 out → F2_F2_F3~P_.2,.1_.8,.1_.5,.3_L_.9,0_.6,.25_out */
+const LIM={folds:5,cuts:6,pts:12,len:600};
+function packCode(code){
+  const z=t=>t.replace(/(^|[ ,])(-?)0\.(?=\d)/g,'$1$2.');
+  const [f,c]=code.split(' | ');
+  return z(f).replace(/ /g,'_')+(c?'~'+z(c).replace(/ ; /g,'_').replace(/ /g,'_'):'');
+}
+function unpackCode(q){
+  if(typeof q==='string'&&q.length>LIM.len)throw new Error('long');
+  if(typeof q!=='string'||!q||!/^[A-Za-z0-9_.,~-]+$/.test(q))throw new Error('format');
+  const parts=q.split('~');if(parts.length>2)throw new Error('format');
+  return parts[0].replace(/_/g,' ')+(parts.length>1?' | '+parts[1].replace(/_(?=[PLpl]_)/g,' ; ').replace(/_/g,' '):'');
+}
+const cleanName=n=>Array.from(String(n||'').replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2066-\u2069\ufeff]/g,'').trim()).slice(0,16).join('').trim();
+const hashCode=c=>{let h=2166136261;for(const ch of c)h=Math.imul(h^ch.charCodeAt(0),16777619);return (h>>>0).toString(36)};
+function checkCustom(code){
+  if(typeof code!=='string'||code.length>LIM.len)return {err:'long'};
+  let p;try{p=parseCode(code)}catch(e){return {err:'read'}}
+  if(!p.folds.length||!p.cuts.length)return {err:'empty'};
+  if(p.folds.length>LIM.folds)return {err:'folds'};
+  if(p.cuts.length>LIM.cuts)return {err:'cuts'};
+  if(p.cuts.some(c=>c.pts.length>LIM.pts))return {err:'pts'};
+  const canon=toCode(p.folds,p.cuts);
+  if(canon.length>LIM.len)return {err:'long'};
+  const L=layers(p.folds), c=Connect.analyze(L,p.cuts.map(cutPoly),{r:Connect.PLAY});
+  if(c.holeRatio<.005)return {err:'nothing'};
+  if(!c.ok)return {err:'apart'};
+  return {ok:true,p,L,code:canon,hash:hashCode(canon)};
+}
+const customLink=(code,name)=>SITE+'#q='+packCode(code)+(name?'&n='+encodeURIComponent(name):'');
+function remember(list,code,name,h){
+  const i=list.findIndex(x=>x.h===h);if(i>=0)list.splice(i,1);
+  list.unshift({c:code,n:name,h,t:Date.now()});list.length=Math.min(list.length,20);saveCust();
+}
+function openCustom(code,name,mine){
+  const v=checkCustom(code);
+  if(!v.ok){badCustom(v.err);return false}
+  name=cleanName(name);
+  show('list');
+  targets[CUSTOM]={name,code:v.code,hash:v.hash,folds:v.p.folds,cuts:v.p.cuts,L:v.L,parF:v.p.folds.length,parC:v.p.cuts.length,mask:mask(v.L,v.p.cuts)};
+  customName=name;customUrl=customLink(v.code,name);
+  if(!mine&&!CUST.made.some(x=>x.h===v.hash))remember(CUST.got,v.code,name,v.hash);
+  show('stage',CUSTOM);return true;
+}
+function badCustom(err){
+  show('list');
+  const m=$('listMsg');m.textContent=tr('cu.bad');
+  if(err&&err!=='format'){const sm=document.createElement('small');sm.textContent=tr('mk.err.'+err);m.append(sm)}
+  m.hidden=false;scrollTo(0,0);
+}
+function drawCustom(){
+  const area=$('customArea');area.innerHTML='';
+  for(const [k,list] of [['got',CUST.got],['made',CUST.made]]){
+    if(!list.length)continue;
+    const sec=document.createElement('section');sec.className='csec';
+    const head=document.createElement('div');head.className='bhead';
+    const h=document.createElement('h2');h.textContent=tr(k==='got'?'cu.got':'cu.made');head.append(h);
+    const grid=document.createElement('div');grid.className='clist';
+    list.forEach((it,i)=>{
+      let p;try{p=parseCode(it.c)}catch(e){return}
+      const L=layers(p.folds), w=document.createElement('div');w.className='cwrap';
+      const b=document.createElement('button');b.className='card';
+      const nm=document.createElement('span');nm.className='nm';nm.textContent=it.n||tr('cu.untitled');
+      const sr=document.createElement('span');sr.className='stars';sr.innerHTML=starHtml(CUST.rec[it.h]?.stars||0);
+      b.append(paperCanvas(300,L,p.cuts,viewRot(L)),nm,sr);
+      b.onclick=()=>openCustom(it.c,it.n,k==='made');
+      const x=document.createElement('button');x.className='x';x.textContent='×';x.title=x.ariaLabel=tr('book.del');x.setAttribute('aria-label',tr('book.del'));
+      x.onclick=()=>{list.splice(i,1);saveCust();drawCustom()};
+      w.append(b,x);grid.append(w);
+    });
+    sec.append(head,grid);area.append(sec);
+  }
+}
+/* 自由に遊ぶ：開いた形をお題にする */
+let made=null;
+function closeMake(){if($('makePanel').hidden)return;$('makePanel').hidden=true;if(shareBtn===$('mkShare'))closeShare()}
+$('makeQ').onclick=()=>{
+  if(!$('makePanel').hidden){closeMake();return}
+  const v=checkCustom(toCode(st.folds,st.cuts));
+  if(!v.ok){say(tr('mk.err.'+v.err));return}
+  made=v;$('mkOut').hidden=true;$('mkForm').hidden=false;$('mkName').value='';$('makePanel').hidden=false;
+  $('makePanel').scrollIntoView({block:'nearest',behavior:'smooth'});$('mkName').focus({preventScroll:true});
+};
+function createLink(){
+  if(!made)return;
+  const name=cleanName($('mkName').value);$('mkName').value=name;
+  const url=customLink(made.code,name);
+  remember(CUST.made,made.code,name,made.hash);
+  made.name=name;made.url=url;
+  $('mkUrl').value=url;$('mkOut').hidden=false;$('mkForm').hidden=true;say(tr('mk.made'));
+  $('makePanel').scrollIntoView({block:'nearest',behavior:'smooth'});
+}
+$('mkGo').onclick=createLink;
+$('mkName').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();createLink()}});
+$('mkUrl').onfocus=()=>$('mkUrl').select();
+$('mkCopy').onclick=()=>{if(made&&made.url)copyText(made.url).then(copied)};
+$('mkShare').onclick=()=>{if(made&&made.url)startShare({text:tr('sh.made',{n:made.name}),url:made.url},$('mkShare'))};
+$('mkClose').onclick=closeMake;
 
 /* ---------- 言語 ---------- */
 $('lang').onclick=()=>I18N.set(I18N.lang==='en'?'ja':'en');
 I18N.onChange(()=>{
-  foldLabels();closeShare();$('confirm').hidden=true;hideCheer();say('');
+  foldLabels();closeShare();closeMake();$('listMsg').hidden=true;$('confirm').hidden=true;hideCheer();say('');
   if(mode==='list')drawList();
   if(mode==='stage'||mode==='free'){if(mode==='free'){$('prevHelp').textContent=tr('help.free');drawBook()}render()}
   showSolve();
@@ -695,6 +809,13 @@ I18N.onChange(()=>{
 function openFromHash(){
   const h=location.hash, s=/^#s=(\d+)$/.exec(h), d=/^#d=(\d{4}-\d\d-\d\d)$/.exec(h);
   let done=false;
+  if(/^#q=/.test(h)){
+    // 開けても開けなくても、アドレス欄からは消す（再読み込みしても「もらったお題」に残っている）
+    let code=null,name='',err='format';
+    try{const q=new URLSearchParams(h.slice(1));code=unpackCode(q.get('q'));name=q.get('n')||''}catch(e){if(e.message==='long')err='long'}
+    if(code==null)badCustom(err);else openCustom(code,name,false);
+    done=true;
+  }
   if(s&&+s[1]>=1&&+s[1]<=STAGES.length){show('stage',+s[1]-1);done=true}
   else if(d&&validDate(d[1])){openDaily(d[1]);done=true}
   if(done)try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}
@@ -706,7 +827,8 @@ window.game={
   iou:id=>score(id-1), exportCode:()=>toCode(st.folds,st.cuts),
   record:id=>records[id]||null, connectivity:()=>{const c=connectivity(true);return {ok:c.ok,scraps:c.scraps,necks:c.necks,pieces:c.pieces,minNeck:c.minNeck}}, buildOk:()=>Connect.buildOk(layers(st.folds),st.cuts.map(cutPoly)), dailyInfo:d=>{const t=daily(d);return {code:t.code,spare:t.spare,sameV2:t.sameV2,sameV3:t.sameV3}}, daily:d=>daily(d).code, openDaily, stages:STAGES,
   state:()=>JSON.parse(JSON.stringify(st)),
-  toScreen:p=>view().to(p), solve, shareData
+  toScreen:p=>view().to(p), solve, shareData,
+  custom:{pack:packCode,unpack:unpackCode,check:c=>{const v=checkCustom(c);return v.ok?{ok:true,code:v.code}:v},link:customLink,open:openCustom,store:()=>JSON.parse(JSON.stringify(CUST))}
 };
 show('list');
 openFromHash();
