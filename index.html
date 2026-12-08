@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>折って一刀 ― 紙きり雪の結晶パズル</title>
+<meta name="description" content="丸い紙を折って、切って、開くと雪の結晶ができる。ブラウザで遊べる切り紙パズルと、一刀切りの定理を確かめる研究室。">
 <link rel="icon" href="data:,">
 <style>
 :root{--bg:#0d1530;--s1:#141f45;--s2:#1d2b58;--s3:#26386e;--t1:#eef2fb;--t2:#b4c0e0;--t3:#7f8db5;
@@ -39,7 +40,10 @@ button.lbl{flex-direction:column;gap:0;width:48px;font-size:11px;line-height:1.2
 header{display:flex;align-items:center;gap:24px;height:64px}
 h1{font-size:20px;line-height:1.3;margin:0;display:flex;align-items:center;gap:8px;white-space:nowrap}
 .mark{width:22px;height:22px}
-#snd{margin-left:auto}
+#lang{margin-left:auto;width:auto;padding:0 8px;font-size:12px;letter-spacing:.04em;gap:6px;font-weight:700}
+#lang span{color:var(--t3);font-weight:500}
+#lang .ja,#lang.en .en{color:var(--t1);font-weight:700}#lang.en .ja{color:var(--t3);font-weight:500}
+#lang i{width:1px;height:12px;background:var(--dis)}
 #snd .on{display:none}#snd.on .on{display:block}#snd.on .off{display:none}#snd.on{color:var(--ac)}
 /* 一覧 */
 .lead{margin:8px 0 24px;color:var(--t2);display:flex;gap:16px;flex-wrap:wrap;align-items:baseline}
@@ -94,7 +98,12 @@ h1{font-size:20px;line-height:1.3;margin:0;display:flex;align-items:center;gap:8
 .crow .seg{flex:1}
 .crow .seg button{flex:1;padding:0 6px}
 .crow .seg svg{width:16px;height:16px}
-#open{width:100%}
+.orow{display:flex;gap:8px;position:relative}
+#open{flex:1;min-width:0}
+#share{height:48px;flex:none;padding:0 16px}
+#shareMenu{position:absolute;left:0;bottom:calc(100% + 8px);z-index:5;min-width:208px;background:var(--s2);box-shadow:var(--sh);border-radius:16px;padding:8px;display:flex;flex-direction:column}
+#shareMenu a,#shareMenu button{display:flex;align-items:center;height:40px;padding:0 12px;border-radius:8px;color:var(--t1);text-decoration:none;font-weight:500;background:transparent;justify-content:flex-start}
+#shareMenu a:hover,#shareMenu button:hover{background:var(--s3)}
 #msg{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);width:max-content;max-width:calc(100% - 32px);background:rgba(13,21,48,.88);color:var(--t1);font-size:12px;line-height:1.5;padding:6px 14px;border-radius:999px;pointer-events:none;text-align:center;z-index:2}
 #msg:empty{display:none}
 #result{font-size:14px;color:var(--t2);line-height:1.5}
@@ -174,13 +183,17 @@ article h2 .n{color:var(--ac)}
 article b{color:var(--t1)}
 article a{color:var(--ac);text-decoration:none}
 article .src{font-size:12px;color:var(--t3)}
+/* 英語 */
+html[lang=en] body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}
+html[lang=en] .crow .seg button{padding:0 4px}
 @media(max-width:760px){
  .wrap{padding:0 16px 32px}
  header{flex-wrap:wrap;height:auto;gap:0;padding-top:4px}
  header h1{height:44px}
  header .seg{order:3;width:100%;margin-bottom:8px}
  header .seg button{flex:1;padding:0 2px;height:36px}
- button{height:44px}button.icon{width:44px}button.main{height:52px}
+ button{height:44px}button.icon{width:44px}button.main{height:52px}#share{height:52px}
+ #lang{width:auto}
  .crow .seg button{height:36px}
  .frow button{height:60px}
  #play{flex-direction:column;gap:16px}
@@ -207,22 +220,27 @@ article .src{font-size:12px;color:var(--t3)}
  .card{padding:8px 4px}
  #book{grid-template-columns:repeat(4,1fr)}
  .lead{margin:4px 0 16px}
+ html[lang=en] header .seg button{flex:1 1 auto}
+ html[lang=en] .card .nm{white-space:normal;text-align:center}
+ html[lang=en] #labPreset{width:136px}
+ html[lang=en] .crow .seg button{font-size:13px}
 }
 </style>
 </head>
 <body>
 <div class="wrap">
 <header>
-  <h1><svg class="mark" viewBox="-12 -12 24 24" aria-hidden="true"><defs><path id="arm" d="M-1.2-2V-9.6L0-11.4 1.2-9.6V-2ZM-1.2-6.2-4-8.6-3.2-9.6 0-6.9 3.2-9.6 4-8.6 1.2-6.2Z"/></defs><g fill="#fbf5e9"><use href="#arm"/><use href="#arm" transform="rotate(60)"/><use href="#arm" transform="rotate(120)"/><use href="#arm" transform="rotate(180)"/><use href="#arm" transform="rotate(240)"/><use href="#arm" transform="rotate(300)"/><circle r="3.2"/></g><circle r="1.2" fill="#0d1530"/></svg>折って一刀</h1>
+  <h1><svg class="mark" viewBox="-12 -12 24 24" aria-hidden="true"><defs><path id="arm" d="M-1.2-2V-9.6L0-11.4 1.2-9.6V-2ZM-1.2-6.2-4-8.6-3.2-9.6 0-6.9 3.2-9.6 4-8.6 1.2-6.2Z"/></defs><g fill="#fbf5e9"><use href="#arm"/><use href="#arm" transform="rotate(60)"/><use href="#arm" transform="rotate(120)"/><use href="#arm" transform="rotate(180)"/><use href="#arm" transform="rotate(240)"/><use href="#arm" transform="rotate(300)"/><circle r="3.2"/></g><circle r="1.2" fill="#0d1530"/></svg><span data-i18n="brand">折って一刀</span></h1>
   <nav class="seg" role="tablist">
-    <button id="tabStage">ステージ</button><button id="tabFree">自由に遊ぶ</button><button id="tabLab">研究室</button><button id="tabHow">しくみ</button>
+    <button id="tabStage" data-i18n="tabStage">ステージ</button><button id="tabFree" data-i18n="tabFree">自由に遊ぶ</button><button id="tabLab" data-i18n="tabLab">研究室</button><button id="tabHow" data-i18n="tabHow">しくみ</button>
   </nav>
-  <button id="snd" class="icon" title="音：オフ" aria-label="音：オフ"><svg class="off" viewBox="0 0 20 20"><path d="M4 8h3l4-3.5v11L7 12H4z" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round"/><path d="M14 8l4 4m0-4l-4 4" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/></svg><svg class="on" viewBox="0 0 20 20"><path d="M4 8h3l4-3.5v11L7 12H4z" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round"/><path d="M14 7.5a3.5 3.5 0 010 5M15.8 5a6.5 6.5 0 010 10" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/></svg></button>
+  <button id="lang" class="icon" aria-label="言語：日本語（Switch to English）"><span class="ja">JA</span><i></i><span class="en">EN</span></button>
+  <button id="snd" class="icon" title="音：オフ" aria-label="音：オフ" data-i18n-attr="title:snd,aria-label:snd"><svg class="off" viewBox="0 0 20 20"><path d="M4 8h3l4-3.5v11L7 12H4z" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round"/><path d="M14 8l4 4m0-4l-4 4" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/></svg><svg class="on" viewBox="0 0 20 20"><path d="M4 8h3l4-3.5v11L7 12H4z" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round"/><path d="M14 7.5a3.5 3.5 0 010 5M15.8 5a6.5 6.5 0 010 10" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/></svg></button>
 </header>
 
 <section id="listView">
-  <p class="lead"><span>丸い紙を折って、切って、開く。<span class="pc">お題と同じ模様を作ろう。</span></span><button class="txt" id="howStars">★の集め方</button></p>
-  <p id="starsHelp" hidden>★ お題とそっくり（85%以上）　★★ 目標の回数以内で折る　★★★ 目標の回数以内で切って、紙がバラバラにならない<br><small>「開いて採点」で記録されます。前の日のお題は、遊んでいる画面の「くわしく」から開けます。</small></p>
+  <p class="lead"><span data-i18n="lead">丸い紙を折って、切って、開く。<span class="pc">お題と同じ模様を作ろう。</span></span><button class="txt" id="howStars" data-i18n="howStars">★の集め方</button></p>
+  <p id="starsHelp" hidden data-i18n="starsHelp">★ お題とそっくり（85%以上）　★★ 目標の回数以内で折る　★★★ 目標の回数以内で切って、紙がバラバラにならない<br><small>「開いて採点」で記録されます。前の日のお題は、遊んでいる画面の「くわしく」から開けます。</small></p>
   <div id="daily" role="button" tabindex="0"></div>
   <div id="list"></div>
 </section>
@@ -231,118 +249,120 @@ article .src{font-size:12px;color:var(--t3)}
   <div id="play">
     <div id="left">
       <div id="stageBar">
-        <button id="back" class="icon" title="一覧へ" aria-label="一覧へ"><svg viewBox="0 0 20 20"><path d="M16 10H4.5M9 5 4 10l5 5" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-        <button id="prevStage" class="icon" aria-label="前のお題"><svg viewBox="0 0 20 20"><path d="M12.5 4.5 7 10l5.5 5.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+        <button id="back" class="icon" title="一覧へ" aria-label="一覧へ" data-i18n-attr="title:back,aria-label:back"><svg viewBox="0 0 20 20"><path d="M16 10H4.5M9 5 4 10l5 5" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+        <button id="prevStage" class="icon" aria-label="前のお題" data-i18n-attr="aria-label:prevStage"><svg viewBox="0 0 20 20"><path d="M12.5 4.5 7 10l5.5 5.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
         <span class="ttl" id="stageName"></span>
-        <button id="nextStage" class="icon" aria-label="次のお題"><svg viewBox="0 0 20 20"><path d="M7.5 4.5 13 10l-5.5 5.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+        <button id="nextStage" class="icon" aria-label="次のお題" data-i18n-attr="aria-label:nextStage"><svg viewBox="0 0 20 20"><path d="M7.5 4.5 13 10l-5.5 5.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
         <span class="stars" id="stageStars"></span>
       </div>
       <div id="boardWrap">
         <canvas id="board" width="600" height="600"></canvas>
         <div id="cheer" hidden></div>
         <div id="msg"></div>
-        <div id="confirm" hidden><span id="confirmText"></span><button id="yes" class="main">新しい紙にする</button><button id="no" class="ghost">やめる</button></div>
+        <div id="confirm" hidden><span id="confirmText"></span><button id="yes" class="main" data-i18n="confirmYes">新しい紙にする</button><button id="no" class="ghost" data-i18n="confirmNo">やめる</button></div>
       </div>
     </div>
     <div id="side">
       <div id="info">
-        <div id="prevBox"><span class="note" id="prevTitle">開くとこうなる</span><canvas id="prev" width="680" height="680" title="押すと大きく見られます" aria-label="開くとこうなる"></canvas></div>
-        <div style="flex:1;min-width:0"><div id="score"><div><span class="lab">お題とのそっくり度</span><span class="num" id="scoreNum">0%</span></div><div class="meter"><i id="meterBar"></i><u></u></div><div class="note" id="parText"></div></div><div id="freeInfo" class="note sp">開くとこうなる</div><div class="note" id="status"></div></div>
+        <div id="prevBox"><span class="note" id="prevTitle" data-i18n="prevTitle">開くとこうなる</span><canvas id="prev" width="680" height="680" title="押すと大きく見られます" aria-label="開くとこうなる" data-i18n-attr="title:prevBig,aria-label:prevAria"></canvas></div>
+        <div style="flex:1;min-width:0"><div id="score"><div><span class="lab" data-i18n="scoreLab">お題とのそっくり度</span><span class="num" id="scoreNum">0%</span></div><div class="meter"><i id="meterBar"></i><u></u></div><div class="note" id="parText"></div></div><div id="freeInfo" class="note sp" data-i18n="freeInfo">開くとこうなる</div><div class="note" id="status"></div></div>
       </div>
       <div id="controls">
         <div class="frow"><button data-f="2"></button><button data-f="3"></button><button data-f="5"></button><button data-f="7"></button></div>
         <div class="crow">
           <div class="seg">
-            <button id="toolP"><svg viewBox="0 0 20 20"><path d="M3 15 7 4l10 5-6 8z" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round"/></svg>かたちで切る</button>
-            <button id="toolL"><svg viewBox="0 0 20 20"><path d="M3 17 17 3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>まっすぐ切る</button>
+            <button id="toolP"><svg viewBox="0 0 20 20"><path d="M3 15 7 4l10 5-6 8z" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round"/></svg><span data-i18n="toolP">かたちで切る</span></button>
+            <button id="toolL"><svg viewBox="0 0 20 20"><path d="M3 17 17 3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span data-i18n="toolL">まっすぐ切る</span></button>
           </div>
-          <button id="undo" class="icon lbl" title="1つ戻す" aria-label="1つ戻す"><svg viewBox="0 0 20 20"><path d="M7 5L3.5 8.5 7 12M4 8.5h8a4 4 0 010 8h-3" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg>戻す</button>
-          <button id="reset" class="icon lbl" title="最初から" aria-label="最初から"><svg viewBox="0 0 20 20"><path d="M16 10a6 6 0 11-1.8-4.3M16 3.5v3.2h-3.2" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg>最初</button>
+          <button id="undo" class="icon lbl" title="1つ戻す" aria-label="1つ戻す" data-i18n-attr="title:undo1,aria-label:undo1"><svg viewBox="0 0 20 20"><path d="M7 5L3.5 8.5 7 12M4 8.5h8a4 4 0 010 8h-3" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-i18n="undo">戻す</span></button>
+          <button id="reset" class="icon lbl" title="最初から" aria-label="最初から" data-i18n-attr="title:reset1,aria-label:reset1"><svg viewBox="0 0 20 20"><path d="M16 10a6 6 0 11-1.8-4.3M16 3.5v3.2h-3.2" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-i18n="reset">最初</span></button>
         </div>
-        <button id="open" class="main">開いて採点</button>
+        <div class="orow"><button id="share" hidden aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 12.5V3.5M6.5 7 10 3.5 13.5 7M5 10.5v5h10v-5" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-i18n="share">シェア</span></button><button id="open" class="main" data-i18n="open">開いて採点</button>
+          <div id="shareMenu" role="menu" hidden><a role="menuitem" id="shX" target="_blank" rel="noopener">X</a><a role="menuitem" id="shThreads" target="_blank" rel="noopener">Threads</a><a role="menuitem" id="shLine" target="_blank" rel="noopener">LINE</a><a role="menuitem" id="shBsky" target="_blank" rel="noopener">Bluesky</a><button role="menuitem" id="shCopy" data-i18n="copyLink">リンクをコピー</button></div></div>
       </div>
       <div id="result"></div>
       <details class="more" id="codeBox">
-        <summary>くわしく</summary>
+        <summary data-i18n="details">くわしく</summary>
         <p id="prevHelp"></p>
-        <p>折り方と切り方は、文字で書き出したり読み込んだりできます。日付を <code>D 2026-12-08</code> の形で入れて「読み込む」と、その日のお題を開けます。</p>
+        <p data-i18n="codeHelp">折り方と切り方は、文字で書き出したり読み込んだりできます。日付を <code>D 2026-12-08</code> の形で入れて「読み込む」と、その日のお題を開けます。</p>
         <textarea id="code" rows="4" spellcheck="false"></textarea>
-        <div class="row" style="margin:8px 0"><button id="export">書き出す</button><button id="import">読み込む</button></div>
-        <p>例：F2 F2 F3 | P 0.2,0.1 0.8,0.1 0.5,0.3 ; L 0.9,0 0.6,0.25 out（F2＝半分、F3＝3つ折り、P＝かたち、L＝まっすぐ）</p>
+        <div class="row" style="margin:8px 0"><button id="export" data-i18n="export">書き出す</button><button id="import" data-i18n="import">読み込む</button></div>
+        <p data-i18n="codeEx">例：F2 F2 F3 | P 0.2,0.1 0.8,0.1 0.5,0.3 ; L 0.9,0 0.6,0.25 out（F2＝半分、F3＝3つ折り、P＝かたち、L＝まっすぐ）</p>
       </details>
     </div>
   </div>
   <div id="bookArea" hidden>
-    <div class="bhead"><h2>図鑑</h2><small>30個まで・押すと読み込み</small><button id="save">いまの結晶を入れる</button></div>
+    <div class="bhead"><h2 data-i18n="bookH">図鑑</h2><small data-i18n="bookNote">30個まで・押すと読み込み</small><button id="save" data-i18n="save">いまの結晶を入れる</button></div>
     <div id="book"></div>
   </div>
 </section>
 
 <section id="labView" hidden>
-  <div id="labTools"><select id="labPreset" aria-label="形"></select><button id="labClear">自分で描く</button><button id="labUndo" class="icon" title="1点戻す" aria-label="1点戻す"><svg viewBox="0 0 20 20"><path d="M7 5L3.5 8.5 7 12M4 8.5h8a4 4 0 010 8h-3" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg></button><label class="snap"><input type="checkbox" id="labSnap" checked><span class="pc">方眼に吸いつける</span><span class="sp">方眼</span></label></div>
+  <div id="labTools"><select id="labPreset" aria-label="形" data-i18n-attr="aria-label:labPreset"></select><button id="labClear" data-i18n="labClear">自分で描く</button><button id="labUndo" class="icon" title="1点戻す" aria-label="1点戻す" data-i18n-attr="title:labUndo,aria-label:labUndo"><svg viewBox="0 0 20 20"><path d="M7 5L3.5 8.5 7 12M4 8.5h8a4 4 0 010 8h-3" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg></button><label class="snap"><input type="checkbox" id="labSnap" checked><span class="pc" data-i18n="snapPc">方眼に吸いつける</span><span class="sp" data-i18n="snapSp">方眼</span></label></div>
   <div id="labLeft">
     <div id="labMsg"></div>
     <div style="position:relative"><canvas id="lab" width="600" height="600"></canvas><div id="labResult" hidden></div></div>
-    <div class="row" style="margin-top:16px"><button id="labFold" class="main">折ってみる</button><button id="labGame" class="ghost" hidden>この形をお題にして遊ぶ</button><span id="labWhy"></span>
-      <span class="row" id="labPlayer" hidden><button id="labPause">一時停止</button><button id="labBack">1段戻す</button><button id="labFwd">次の段</button><button id="labExit">線の図に戻る</button></span></div>
-    <div class="row" id="labSlide" hidden>1枚ずつ重ねる<input type="range" id="labK" min="0" max="1" value="0" style="flex:1"></div>
-    <div class="row" id="labOnlyBox" hidden><label><input type="checkbox" id="labOnly">たたんだ姿は内側（赤）だけ表示</label></div>
-    <div class="row" id="labGameBox" hidden><button id="labHint">ヒント</button><button id="labQuit">チャレンジをやめる</button></div>
+    <div class="row" style="margin-top:16px"><button id="labFold" class="main" data-i18n="labFold">折ってみる</button><button id="labGame" class="ghost" hidden data-i18n="labGame">この形をお題にして遊ぶ</button><span id="labWhy"></span>
+      <span class="row" id="labPlayer" hidden><button id="labPause" data-i18n="labPause">一時停止</button><button id="labBack" data-i18n="labBack">1段戻す</button><button id="labFwd" data-i18n="labFwd">次の段</button><button id="labExit" data-i18n="labExit">線の図に戻る</button></span></div>
+    <div class="row" id="labSlide" hidden><span data-i18n="labSlide">1枚ずつ重ねる</span><input type="range" id="labK" min="0" max="1" value="0" style="flex:1"></div>
+    <div class="row" id="labOnlyBox" hidden><label><input type="checkbox" id="labOnly"><span data-i18n="labOnly">たたんだ姿は内側（赤）だけ表示</span></label></div>
+    <div class="row" id="labGameBox" hidden><button id="labHint" data-i18n="labHint">ヒント</button><button id="labQuit" data-i18n="labQuit">チャレンジをやめる</button></div>
     <div id="labStats"></div>
   </div>
   <div id="labSide">
     <div id="labMiniBox" hidden><canvas id="labMini" width="360" height="360" style="width:100%;max-width:260px;display:block;margin:0 auto;touch-action:none"></canvas><div id="labHover" style="text-align:center;min-height:3.2em;font-size:12px"></div></div>
     <div><h3 id="labClaimH">この形の折り線</h3><p id="labClaim"></p></div>
-    <div><h3>表示</h3><div class="chk">
-      <label><input type="checkbox" id="labIn" checked><span class="sw" style="background:#ff6a5c"></span>骨格（内側）</label>
-      <label><input type="checkbox" id="labOut" checked><span class="sw" style="background:#5aa9ff"></span>骨格（外側）</label>
-      <label><input type="checkbox" id="labPerp" checked><span class="sw d"></span>垂線</label>
-      <label><input type="checkbox" id="labWave"><span class="sw" style="background:#d58cff"></span>波面</label>
+    <div><h3 data-i18n="labShow">表示</h3><div class="chk">
+      <label><input type="checkbox" id="labIn" checked><span class="sw" style="background:#ff6a5c"></span><span data-i18n="labIn">骨格（内側）</span></label>
+      <label><input type="checkbox" id="labOut" checked><span class="sw" style="background:#5aa9ff"></span><span data-i18n="labOut">骨格（外側）</span></label>
+      <label><input type="checkbox" id="labPerp" checked><span class="sw d"></span><span data-i18n="labPerp">垂線</span></label>
+      <label><input type="checkbox" id="labWave"><span class="sw" style="background:#d58cff"></span><span data-i18n="labWave">波面</span></label>
     </div></div>
-    <div><h3>波面の時刻 <small>t ＝ <span id="labTv">0</span></small></h3><input type="range" id="labT" min="0" max="1000" value="0"></div>
-    <p class="note">頂点はドラッグで動かせます。自分で描くときは、点を順に置いて最初の点を押すと閉じます。</p>
-    <details class="more"><summary>くわしく</summary>
-    <p class="dim">波面は、辺を内と外へ同じ速さで平行移動した輪郭です。角が通った跡が骨格になります。</p>
-    <p class="dim">⚠ 計算しているのは折り線の位置だけです。<b>山折り・谷折り（どの紙が上か）は計算していません</b>。「折ってみる」で正しいと言えるのは、たたみ終わりの重なりの形と、切って開いた結果だけです。途中の動きは重ねる様子のイメージで、本当の折る手順ではありません。垂線はどこまでも続くことがあるので、100回曲がったところで打ち切っています（ドラッグ中は30回）。</p>
+    <div><h3><span data-i18n="labTime">波面の時刻</span> <small><span data-i18n="tEq">t ＝</span> <span id="labTv">0</span></small></h3><input type="range" id="labT" min="0" max="1000" value="0"></div>
+    <p class="note" data-i18n="labNote">頂点はドラッグで動かせます。自分で描くときは、点を順に置いて最初の点を押すと閉じます。</p>
+    <details class="more"><summary data-i18n="details">くわしく</summary>
+    <p class="dim" data-i18n="labDim1">波面は、辺を内と外へ同じ速さで平行移動した輪郭です。角が通った跡が骨格になります。</p>
+    <p class="dim" data-i18n="labDim2">⚠ 計算しているのは折り線の位置だけです。<b>山折り・谷折り（どの紙が上か）は計算していません</b>。「折ってみる」で正しいと言えるのは、たたみ終わりの重なりの形と、切って開いた結果だけです。途中の動きは重ねる様子のイメージで、本当の折る手順ではありません。垂線はどこまでも続くことがあるので、100回曲がったところで打ち切っています（ドラッグ中は30回）。</p>
     <div id="labInfo" class="dim"></div>
     </details>
   </div>
 </section>
 
 <article id="howView" hidden>
-  <h2><span class="n">1.</span> 折りは素因数分解</h2>
-  <p>半分に折るたびに、紙の重なりは2倍になります。切れ込み1つは重なり2枚ぶんで「とがり」1つになるので、<b>とがりの数 ＝ 重なり ÷ 2</b>。<br>
+  <h2 data-i18n="h1"><span class="n">1.</span> 折りは素因数分解</h2>
+  <p data-i18n="p1">半分に折るたびに、紙の重なりは2倍になります。切れ込み1つは重なり2枚ぶんで「とがり」1つになるので、<b>とがりの数 ＝ 重なり ÷ 2</b>。<br>
   半分折りだけでは 2, 4, 8, 16…枚しか作れません。6つのとがりには 12 ＝ 2×2×3 枚が要るので、どこかで<b>3つ折り</b>が必要です。5つや7つのとがりには、5つ折り・7つ折りが要ります。<br>
   掛け算は順番を入れ替えても同じなので、F2 F2 F3 F2 も F2 F2 F2 F3 も、できる重なりは 24 枚です。<br>
   <span class="src">出典：<a href="https://moultano.wordpress.com/2026/05/01/cutting-snowflakes-and-prime-factorization/">moultano.wordpress.com</a></span></p>
-  <h2><span class="n">2.</span> 一刀切り（Fold-and-Cut 定理）</h2>
-  <p>紙をうまく平らに折れば、直線でできた模様はどんなものでも、<b>まっすぐ1回切るだけ</b>で切り出せます（Erik Demaine ほか。straight skeleton 法と disk packing 法の2通りの方法があります）。<br>
+  <h2 data-i18n="h2"><span class="n">2.</span> 一刀切り（Fold-and-Cut 定理）</h2>
+  <p data-i18n="p2">紙をうまく平らに折れば、直線でできた模様はどんなものでも、<b>まっすぐ1回切るだけ</b>で切り出せます（Erik Demaine ほか。straight skeleton 法と disk packing 法の2通りの方法があります）。<br>
   ステージ6「一刀の星」は、そのいちばんやさしい例のひとつです。ふつうの紙でどこを折るかは <button class="txt" data-lab="五芒星">一刀研究室で見る</button>。<br>
   <span class="src">出典：<a href="https://erikdemaine.org/foldcut/">erikdemaine.org</a></span></p>
-  <h2><span class="n">3.</span> 300年前の日本から</h2>
-  <p>知られている中でいちばん古い出版物は、<b>1721年の日本の『和国智恵較（わこくちえくらべ）』</b>で、紋を一刀で切り出す問題が載っています。のちには、Betsy Ross が五芒星を一刀で切ってみせたという話（1873年に語られた、真偽は分からない言い伝え）や、Houdini の『Paper Magic』（1922年）にも登場します。<br>
+  <h2 data-i18n="h3"><span class="n">3.</span> 300年前の日本から</h2>
+  <p data-i18n="p3">知られている中でいちばん古い出版物は、<b>1721年の日本の『和国智恵較（わこくちえくらべ）』</b>で、紋を一刀で切り出す問題が載っています。のちには、Betsy Ross が五芒星を一刀で切ってみせたという話（1873年に語られた、真偽は分からない言い伝え）や、Houdini の『Paper Magic』（1922年）にも登場します。<br>
   <span class="src">出典：<a href="https://erikdemaine.org/foldcut/">erikdemaine.org</a></span></p>
-  <h2>一刀研究室の見かた</h2>
-  <p><b>直線骨格</b>（赤＝内側、青＝外側）は、多角形の辺を同じ速さで平行移動したときに角が通る跡です。<b>垂線</b>（緑の点線）は骨格の節点から辺に直角にのばす折り線で、骨格を越えると隣の辺に直角になるように曲がります。<b>波面</b>は平行移動した輪郭そのものです。<br>
+  <h2 data-i18n="h4">一刀研究室の見かた</h2>
+  <p data-i18n="p4"><b>直線骨格</b>（赤＝内側、青＝外側）は、多角形の辺を同じ速さで平行移動したときに角が通る跡です。<b>垂線</b>（緑の点線）は骨格の節点から辺に直角にのばす折り線で、骨格を越えると隣の辺に直角になるように曲がります。<b>波面</b>は平行移動した輪郭そのものです。<br>
   垂線はどこまでも続くことがあるので、100回曲がった所で打ち切ります（ドラッグ中は30回）。打ち切った形は、折り線が完全ではありません。</p>
-  <h2>「折ってみる」で正しいこと、イメージであること</h2>
-  <p>紙を折り線でピースに分け、折り線を越えるたびに鏡写しにして、たたんだ位置を計算しています。どの道順でたどっても同じ位置になること、多角形の辺がすべて一直線に重なることを、形ごとに確かめてから表示します。確かめられない形は表示しません。<br>
+  <h2 data-i18n="h5">「折ってみる」で正しいこと、イメージであること</h2>
+  <p data-i18n="p5">紙を折り線でピースに分け、折り線を越えるたびに鏡写しにして、たたんだ位置を計算しています。どの道順でたどっても同じ位置になること、多角形の辺がすべて一直線に重なることを、形ごとに確かめてから表示します。確かめられない形は表示しません。<br>
   <b>正しいと言えるのは、たたみ終わりの重なりの形と、切って開いた結果です。</b>途中の動きはイメージで、本当の折る順番ではありません。山折り・谷折り（どの紙が上か）は計算していないので、実際の紙でそのまま折れることまでは確かめていません。</p>
-  <h2>紙がひとつながりか</h2>
-  <p>本物の切り紙では、どこにもつながっていない紙は大きさに関係なく落ちます。開いた紙を格子に塗って、2つを調べます。<br>
+  <h2 data-i18n="h6">紙がひとつながりか</h2>
+  <p data-i18n="p6">本物の切り紙では、どこにもつながっていない紙は大きさに関係なく落ちます。開いた紙を格子に塗って、2つを調べます。<br>
   <b>紙くず</b>：本体から離れた紙片が、格子の4画素より大きければ数えます（直径400点なら円の約0.003%。それ以下は格子の境目のゆらぎとみなします）。<br>
   <b>くびれ</b>：紙のふちを少し削ると離れる部分があるか。細いつなぎ目は本物の紙なら破れます。<br>
   遊ぶときは直径400点で調べ、くびれは半径の1%を削ります。<b>お手本ときょうのお題は、直径400・800・1200点のどれでも4画素より大きい紙くずが無いこと</b>と、1%・2%・3%削っても分かれないこと（直径400・800点）を確かめた形だけです。</p>
-  <h2>きょうのお題</h2>
-  <p>日付から形が決まります（版4）。上の条件を通った形だけを出します。コード欄に <code>D 2026-12-08</code> の形で入れると、その日のお題を開けます。</p>
-  <h2>このゲームの単純化</h2>
-  <p>紙は丸だけです（3つ折りや5つ折りでも対称がきれいに保てる形だから）。折りは中心から放射状に分ける折りだけ。パズルでは本物の一刀切りの折り線を使っていません（それは「一刀研究室」で扱います）。</p>
-  <h2>折り列ソルバー</h2>
-  <div class="row">とがりの数 <input type="number" id="solveN" min="1" max="24" value="6" style="width:5em"></div>
+  <h2 data-i18n="h7">きょうのお題</h2>
+  <p data-i18n="p7">日付から形が決まります（版4）。上の条件を通った形だけを出します。コード欄に <code>D 2026-12-08</code> の形で入れると、その日のお題を開けます。</p>
+  <h2 data-i18n="h8">このゲームの単純化</h2>
+  <p data-i18n="p8">紙は丸だけです（3つ折りや5つ折りでも対称がきれいに保てる形だから）。折りは中心から放射状に分ける折りだけ。パズルでは本物の一刀切りの折り線を使っていません（それは「一刀研究室」で扱います）。</p>
+  <h2 data-i18n="h9">折り列ソルバー</h2>
+  <div class="row"><span data-i18n="solveLab">とがりの数</span> <input type="number" id="solveN" min="1" max="24" value="6" style="width:5em"></div>
   <div id="solveOut"></div>
 </article>
 </div>
 
+<script src="js/i18n.js"></script>
 <script src="js/skeleton.js"></script>
 <script src="js/connect.js"></script>
 <script src="js/game.js"></script>

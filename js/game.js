@@ -26,16 +26,16 @@ const layers=folds=>folds.reduce((a,b)=>a*b,1);
 const r3=v=>Math.round(v*1000)/1000;
 const pt=p=>r3(p[0])+','+r3(p[1]);
 function foldError(folds,f){
-  if(![2,3,5,7].includes(f))return '折れるのは 半分・3つ折り・5つ折り・7つ折り だけです。';
-  if(!folds.length&&f!==2)return '最初は「半分」から。平らな丸い紙を、いきなり'+f+'つ折りにはできません。';
-  if(layers(folds)*f>48)return '重なりは48枚まで。これ以上は厚くて切れません。';
+  if(![2,3,5,7].includes(f))return tr('fold.only');
+  if(!folds.length&&f!==2)return tr('fold.first',{f});
+  if(layers(folds)*f>48)return tr('fold.max');
   return null;
 }
 function sideSign(a,b,p){return (b[0]-a[0])*(p[1]-a[1])-(b[1]-a[1])*(p[0]-a[0])}
 function lineSidePoint(a,b,side){
   if(Array.isArray(side))return side;
   const o=sideSign(a,b,[0,0]);
-  if(Math.abs(o)<1e-6)throw new Error('中心を通る直線には out/in が使えません');
+  if(Math.abs(o)<1e-6)throw new Error(tr('code.center'));
   const dx=b[0]-a[0],dy=b[1]-a[1],len=Math.hypot(dx,dy);
   let n=[-dy/len,dx/len];               // sideSign が正になる向き
   const want=side==='out'?-Math.sign(o):Math.sign(o);
@@ -60,32 +60,32 @@ function parseDate(code){
 }
 function parseCode(code){
   const parts=normalizeCode(code).split('|');
-  if(parts.length>2)throw new Error('区切りの | は1つだけです');
+  if(parts.length>2)throw new Error(tr('code.bar'));
   const [fs,cs='']=parts;
   const folds=[];
   for(const t of fs.replace(/F\s*(\d+)/g,' F$1 ').trim().split(/\s+/).filter(Boolean)){
-    const m=/^F(\d+)$/.exec(t); if(!m)throw new Error(`折りの「${t}」が読めません（F2・F3・F5・F7 と書きます）`);
+    const m=/^F(\d+)$/.exec(t); if(!m)throw new Error(tr('code.fold',{t}));
     const e=foldError(folds,+m[1]); if(e)throw new Error(e);
     folds.push(+m[1]);
   }
   const cuts=[];
   cs.split(';').map(s=>s.trim()).filter(Boolean).forEach((part,i)=>{
-    const where=`${i+1}番目の切り「${part.length>30?part.slice(0,30)+'…':part}」`;
+    const where=tr('code.where',{i:i+1,p:part.length>30?part.slice(0,30)+'…':part});
     const m=/^([PL])\s*(.*)$/.exec(part);
-    if(!m)throw new Error(where+'：先頭は P（多角形）か L（直線）です');
+    if(!m)throw new Error(tr('code.head',{w:where}));
     const type=m[1], t=m[2].trim().split(/\s+/).filter(Boolean);
     const point=w=>{const a=w.split(',');
-      if(a.length!==2||!a.every(v=>v!==''&&Number.isFinite(+v)&&Math.abs(+v)<=20))throw new Error(`${where}：座標の「${w}」が読めません（x,y の形）`);
+      if(a.length!==2||!a.every(v=>v!==''&&Number.isFinite(+v)&&Math.abs(+v)<=20))throw new Error(tr('code.pt',{w:where,p:w}));
       return a.map(v=>r3(+v))};
-    if(type==='P'){if(t.length<3)throw new Error(where+'：多角形は3点以上です');cuts.push({type,pts:t.map(point)})}
+    if(type==='P'){if(t.length<3)throw new Error(tr('code.poly3',{w:where}));cuts.push({type,pts:t.map(point)})}
     else{
-      if(t.length!==3)throw new Error(where+'：直線は「L 点 点 捨てる側」の3つです');
+      if(t.length!==3)throw new Error(tr('code.line3',{w:where}));
       const c={type,pts:[point(t[0]),point(t[1])],side:(t[2]==='OUT'||t[2]==='IN')?t[2].toLowerCase():point(t[2])};
-      if(Math.hypot(c.pts[0][0]-c.pts[1][0],c.pts[0][1]-c.pts[1][1])<.002)throw new Error(where+'：直線の2点が同じです');
+      if(Math.hypot(c.pts[0][0]-c.pts[1][0],c.pts[0][1]-c.pts[1][1])<.002)throw new Error(tr('code.same',{w:where}));
       cutPoly(c); cuts.push(c);
     }
   });
-  if(cuts.length&&!folds.length)throw new Error('切る前に折ってください');
+  if(cuts.length&&!folds.length)throw new Error(tr('code.foldFirst'));
   return {folds,cuts};
 }
 function toCode(folds,cuts){
@@ -210,7 +210,7 @@ function finishDaily(date,folds,cuts,spare,v2,v3){
 const DAILY_KEY='Dv4:';              // お題の版ごとに記録を分ける（旧版の記録は残す）
 const recKey=i=>i===DAILY?DAILY_KEY+dailyDate:i+1;
 function openDaily(date){
-  if(!validDate(date))throw new Error('日付は D 2026-12-08 の形で');
+  if(!validDate(date))throw new Error(tr('code.date'));
   show('list');                     // 先に今の紙をしまう
   dailyDate=date;targets[DAILY]=daily(date);show('stage',DAILY);
 }
@@ -277,14 +277,14 @@ function drawBoard(){
     const L=layers(st.folds), rot=viewRot(mode==='stage'?targets[stage].L:L);
     drawPaper(bg,W,paperCanvas(W,L,st.cuts,rot,openCount));
     if(openConn&&!openConn.ok&&openCount>=L)drawFallen(bg,W,openConn,rot);
-    bg.fillStyle='#7f8db5';bg.font='14px sans-serif';bg.fillText('タップで、折った紙にもどる',16,H-16);
+    bg.fillStyle='#7f8db5';bg.font='14px sans-serif';bg.fillText(tr('board.back'),16,H-16);
     return;
   }
   const v=view();
   if(v.L===1){
     drawPaper(bg,W,paperCanvas(W,1,[],0));
     bg.fillStyle='#47506e';bg.font='bold 24px sans-serif';bg.textAlign='center';
-    bg.fillText('まず「半分」で折ろう',W/2,H/2);bg.textAlign='left';return;
+    bg.fillText(tr('board.first'),W/2,H/2);bg.textAlign='left';return;
   }
   const sector=[];
   if(v.L>2)sector.push([0,0]);
@@ -347,8 +347,7 @@ function drawPreview(){
 }
 function updateStatus(){
   const L=layers(st.folds);
-  $('status').textContent=L===1?'まだ折っていません':
-    `折った回数 ${st.folds.length} ・ とがり ${L/2}つ ・ 切った回数 ${st.cuts.length}`;
+  $('status').textContent=L===1?tr('st.none'):tr('st.count',{f:st.folds.length,p:L/2,c:st.cuts.length});
   document.querySelectorAll('[data-f]').forEach(b=>{
     const f=+b.dataset.f, e=foldError(st.folds,f);
     // 最初の F3 などは理由を見せるため押せるままにする
@@ -358,7 +357,8 @@ function updateStatus(){
   $('toolP').disabled=$('toolL').disabled=L===1;
   const nextUp=mode==='stage'&&opened&&lastResult&&lastResult.stars>0;
   $('open').disabled=!nextUp&&(L===1||(mode==='stage'&&!st.cuts.length));
-  $('open').textContent=nextUp?(stage<STAGES.length-1?'次のお題へ ›':'一覧へもどる'):mode==='stage'?'開いて採点':'開く';
+  $('open').textContent=nextUp?(stage<STAGES.length-1?tr('btn.next'):tr('btn.list')):mode==='stage'?tr('btn.score'):tr('btn.open');
+  $('share').hidden=!nextUp;if(!nextUp)closeShare();
 }
 const pctOf=v=>Math.floor(v*1000+1e-6)/10;      // 表示も合否も記録も小数1桁切り捨て
 const passed=v=>pctOf(v)>=85;
@@ -371,28 +371,29 @@ function updateResult(){
   $('meterBar').style.width=pc+'%';$('meterBar').classList.toggle('ok',passed(v));
   let html='';
   if(lastResult){
-    html+=lastResult.stars?`<span class="clr">${'★'.repeat(lastResult.stars)} クリア！</span>`:'まだ一致していません。紙をタップしてもどり、直してみよう。';
-    if(lastResult.stars===1)html+=`<br><small>${t.parF}回以内で折ると★★</small>`;
-    if(lastResult.stars===2)html+=`<br><small>${t.parC}回以内で切って、紙がバラバラにならなければ★★★</small>`;
+    html+=lastResult.stars?`<span class="clr">${tr('res.clear',{s:'★'.repeat(lastResult.stars)})}</span>`:tr('res.miss');
+    if(lastResult.stars===1)html+=`<br><small>${tr('res.two',{n:t.parF})}</small>`;
+    if(lastResult.stars===2)html+=`<br><small>${tr('res.three',{n:t.parC})}</small>`;
     if(!lastResult.conn.ok&&st.cuts.length)html+=`<br><span class="warn">${apartText(lastResult.conn)}</span>`;
   }
-  if(stage===5&&lastResult?.stars)html+='<br><button class="txt" id="toLab">ふつうの紙での星の一刀切りを、研究室で見る ›</button>';
+  if(stage===5&&lastResult?.stars)html+=`<br><button class="txt" id="toLab">${tr('res.toLab')}</button>`;
   if(st.cuts.length&&!passed(v)){
-    if(L!==t.L)html+=`${html?'<br>':''}とがりの数が合っていないかも。お題は${t.L/2}つです`;
-    else if(passed(iouMask(t.mask,mask(L,st.cuts,TAU/L))))html+=`${html?'<br>':''}形は合っていそう。左右を逆にして切ってみて`;
+    if(L!==t.L)html+=`${html?'<br>':''}${tr('res.points',{n:t.L/2})}`;
+    else if(passed(iouMask(t.mask,mask(L,st.cuts,TAU/L))))html+=`${html?'<br>':''}${tr('res.mirror')}`;
   }
   el.innerHTML=html;
   if($('toLab'))$('toLab').onclick=()=>openLab('五芒星',true);
 }
 /* ---------- 画面まわり ---------- */
-const FOLD_NAME={2:'半分',3:'3つ折り',5:'5つ折り',7:'7つ折り'};
+const foldName=f=>tr('foldName',{f:+f});
 function foldIcon(f){            // 丸い紙を f つに分けて、1つ分を塗った小さな絵
   const r=12,c=15,seg=TAU/f,a0=-Math.PI/2,P=a=>`${(c+r*Math.cos(a)).toFixed(2)} ${(c+r*Math.sin(a)).toFixed(2)}`;
   let lines='';for(let i=0;i<f;i++)lines+=`M${c} ${c}L${P(a0+i*seg)}`;
   return `<svg viewBox="0 0 30 30"><circle cx="${c}" cy="${c}" r="${r}" fill="none" stroke-width="1.2" stroke-dasharray="2 2"/>`+
     `<path class="pp" d="M${c} ${c}L${P(a0)}A${r} ${r} 0 ${seg>Math.PI?1:0} 1 ${P(a0+seg)}Z"/><path class="ln" d="${lines}" stroke-width="1" fill="none"/></svg>`;
 }
-document.querySelectorAll('[data-f]').forEach(b=>{b.innerHTML=foldIcon(+b.dataset.f)+FOLD_NAME[b.dataset.f]});
+function foldLabels(){document.querySelectorAll('[data-f]').forEach(b=>{b.innerHTML=foldIcon(+b.dataset.f)+foldName(b.dataset.f)})}
+foldLabels();
 const mq=matchMedia('(max-width:760px)');
 mq.addEventListener('change',fitBoards);
 $('prev').onclick=()=>{          // 押すと大きく見る
@@ -404,7 +405,7 @@ let cheerT=0;
 function hideCheer(){clearTimeout(cheerT);const c=$('cheer');c.hidden=true;c.classList.remove('fade');c.innerHTML=''}
 function cheer(n){               // クリアのごほうび：★がぽんと出て、雪が少し舞う
   const c=$('cheer');hideCheer();
-  let h=`<div class="cs">${[0,1,2].map(i=>`<span class="${i<n?'':'off'}" style="animation-delay:${.1+i*.18}s">★</span>`).join('')}</div><div class="ct">クリア！</div>`;
+  let h=`<div class="cs">${[0,1,2].map(i=>`<span class="${i<n?'':'off'}" style="animation-delay:${.1+i*.18}s">★</span>`).join('')}</div><div class="ct">${tr('cheer')}</div>`;
   const H=c.parentElement.clientHeight;
   for(let i=0;i<14;i++)h+=`<span class="fl" style="left:${(Math.random()*96).toFixed(1)}%;font-size:${(10+Math.random()*12).toFixed(0)}px;animation-duration:${(1.8+Math.random()*1.4).toFixed(2)}s;animation-delay:${(Math.random()*.9).toFixed(2)}s;--dx:${(Math.random()*60-30).toFixed(0)}px;--h:${H}px">❄</span>`;
   c.innerHTML=h;c.hidden=false;
@@ -412,29 +413,31 @@ function cheer(n){               // クリアのごほうび：★がぽんと�
 }
 function render(){drawBoard();drawPreview();updateStatus();updateResult();updateHead();fitBoards()}
 const starText=n=>'★'.repeat(n)+'☆'.repeat(3-n);
+const stageName=i=>I18N.stage(i)||STAGES[i].name;
+function enDate(d,year){const [y,m,dd]=d.split('-').map(Number);return `${I18N.month(m)} ${dd}${year?', '+y:''}`}
 const starHtml=n=>'★'.repeat(n)+(n<3?`<span class="no">${'☆'.repeat(3-n)}</span>`:'');
 function updateHead(){
   if(mode!=='stage')return;
   const t=targets[stage];
-  $('stageName').textContent=stage===DAILY?`きょうのお題 ${dailyDate}`:`${stage+1}. ${STAGES[stage].name}`;
-  if(stage===DAILY&&dailyDate!==today())$('stageName').textContent=`${dailyDate} のお題`;
-  $('parText').textContent=`目標　${t.parF}回折って${t.parC}回切る`;
+  $('stageName').textContent=stage===DAILY?tr('head.daily',{d:dailyDate,e:enDate(dailyDate)}):`${stage+1}. ${stageName(stage)}`;
+  if(stage===DAILY&&dailyDate!==today())$('stageName').textContent=tr('head.past',{d:dailyDate,e:enDate(dailyDate,true)});
+  $('parText').textContent=tr('head.par',{f:t.parF,c:t.parC});
   $('stageStars').innerHTML=starHtml(records[recKey(stage)]?.stars||0);
   const r=records[recKey(stage)];
-  $('prevHelp').innerHTML=`「開くとこうなる」の見かた：水色がお題の紙です。白く見える所は切り足りない所、暗い青は切りすぎた所。点線は、いま切っている場所です。${r?`<br>これまでの最高：そっくり度 ${pctOf(r.iou).toFixed(1)}%${r.moves!=null?`・最少 ${r.moves}手`:''}`:''}`;
+  $('prevHelp').innerHTML=tr('help.prev')+(r?tr('help.best',{p:pctOf(r.iou).toFixed(1),m:r.moves}):'');
 }
 
 /* ---------- 操作 ---------- */
 function fold(f){
   if(st.cuts.length){
     pendingFold=f;
-    $('confirmText').textContent=f===2?'切ったあとは折れません。新しい紙にして、半分から折り直しますか？':`切ったあとは折れません。新しい紙では、最初に「半分」が要ります（${f}つ折りはそのあと）。`;
-    $('yes').textContent=f===2?'新しい紙にして折る':'新しい紙にする';
+    $('confirmText').textContent=f===2?tr('cf.half'):tr('cf.other',{f});
+    $('yes').textContent=f===2?tr('cf.yesHalf'):tr('cf.yes');
     $('confirm').hidden=false;fitBoards();return false;
   }
   const e=foldError(st.folds,f);
   if(e){say(e);return false}
-  clearTransient();st.folds.push(f);say(mode==='stage'&&stage===0?'紙の上を押して点を置き、最初の点をもう一度押すと切り抜けます':'');
+  clearTransient();st.folds.push(f);say(mode==='stage'&&stage===0?tr('say.firstCut'):'');
   render();return true;
 }
 function undo(){
@@ -447,12 +450,12 @@ function undo(){
 function reset(){clearTransient();st.folds=[];st.cuts=[];say('');render()}
 function askReset(){
   if(!st.folds.length&&!st.cuts.length)return;
-  pendingFold=-1;$('confirmText').textContent='最初からやり直しますか？ 折りも切りも消えます。';$('yes').textContent='最初からにする';$('confirm').hidden=false;
+  pendingFold=-1;$('confirmText').textContent=tr('cf.reset');$('yes').textContent=tr('cf.yesReset');$('confirm').hidden=false;
 }
-function addCut(c){st.cuts.push(c);pending=[];lastResult=null;say('切りました。よければ「開いて採点」');render()}
-function setTool(t){if(opened)clearTransient();tool=t;pending=[];say(t==='P'?'点を置いていき、最初の点を押すと切り抜けます':'2点で線を引いて、捨てる側を押します');render()}
+function addCut(c){st.cuts.push(c);pending=[];lastResult=null;say(tr('say.cut'));render()}
+function setTool(t){if(opened)clearTransient();tool=t;pending=[];say(t==='P'?tr('say.toolP'):tr('say.toolL'));render()}
 const connectivity=(neck=false)=>Connect.analyze(layers(st.folds),st.cuts.map(cutPoly),{r:Connect.PLAY,neck});
-const apartText=c=>`紙が ${Math.max(2,c.pieces)} 片に分かれています（本物の切り紙ならこぼれ落ちます）`;
+const apartText=c=>tr('apart',{n:Math.max(2,c.pieces)});
 /* こぼれ落ちる紙片（紙くずと、細いくびれの先）を灰色にして点線で囲む */
 function drawFallen(g,size,c,rot){
   const N2=c.size, off=document.createElement('canvas');off.width=off.height=N2;
@@ -511,14 +514,14 @@ board.addEventListener('pointerdown',e=>{
   if(e.button)return;
   const dbl=e.timeStamp-lastTap<350;lastTap=e.timeStamp;
   if(opened){clearTransient();render();return}
-  if(layers(st.folds)===1){say('先に紙を折ってください');return}
+  if(layers(st.folds)===1){say(tr('say.foldFirst'));return}
   const p=evPoint(e);
   if(tool==='P'){
     if(pending.length>=3&&dist(p,pending[0])<12){closePoly();return}
     if(!pending.length||dist(p,pending[pending.length-1])>10)pending.push(p);
     else if(dbl){closePoly();return}                 // ダブルクリック／ダブルタップ
   }else{
-    if(pending.length<2){if(!pending.length||dist(p,pending[0])>6)pending.push(p);if(pending.length===2)say('次に、捨てる側を押します')}
+    if(pending.length<2){if(!pending.length||dist(p,pending[0])>6)pending.push(p);if(pending.length===2)say(tr('say.side'))}
     else if(Math.abs(sideSign(pending[0],pending[1],p))>1e-3){hover=null;addCut({type:'L',pts:pending.slice(),side:p});return}
   }
   render();
@@ -539,10 +542,10 @@ document.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>fold(+b.dataset.f
 $('undo').onclick=undo;$('reset').onclick=askReset;
 $('toolP').onclick=()=>setTool('P');$('toolL').onclick=()=>setTool('L');
 $('open').onclick=()=>{if(mode==='stage'&&opened&&lastResult&&lastResult.stars>0){stage<STAGES.length-1?show('stage',stage+1):show('list');return}openPaper()};
-$('yes').onclick=()=>{reset();if(pendingFold===-1)return;if(pendingFold===2)fold(2);else say(`新しい紙です。まず「半分」、そのあと「${pendingFold}つ折り」`)};
+$('yes').onclick=()=>{reset();if(pendingFold===-1)return;if(pendingFold===2)fold(2);else say(tr('say.newSheet',{f:pendingFold}))};
 $('no').onclick=()=>{$('confirm').hidden=true};
 $('export').onclick=()=>{$('code').value=toCode(st.folds,st.cuts);$('code').select()};
-$('import').onclick=()=>{if(!$('code').value.trim()){say('コードが空です');return}try{applyCode($('code').value,false);say('読み込みました')}catch(e){say('読み込めません：'+e.message)}};
+$('import').onclick=()=>{if(!$('code').value.trim()){say(tr('code.empty'));return}try{applyCode($('code').value,false);say(tr('code.loaded'))}catch(e){say(tr('code.fail',{m:e.message}))}};
 
 function applyCode(code,doJudge=true){
   const day=parseDate(code);
@@ -569,7 +572,7 @@ function show(m,i){
     const k=m==='free'?'free':'s'+recKey(stage);
     st=saved[k]||(saved[k]={folds:[],cuts:[]});
     if(m==='stage'){$('prevStage').disabled=stage===0||stage===DAILY;$('nextStage').disabled=stage>=STAGES.length-1}
-    else{$('prevHelp').textContent='水色はありません（自由に遊ぶ）。点線は、いま切っている場所です。';drawBook()}
+    else{$('prevHelp').textContent=tr('help.free');drawBook()}
     render();
   }
 }
@@ -577,57 +580,57 @@ function drawList(){
   const list=$('list');list.innerHTML='';
   const date=today(), t=daily(date), box=$('daily'), [y,mo,dd]=date.split('-').map(Number);
   box.innerHTML='';box.append(paperCanvas(224,t.L,t.cuts,viewRot(t.L)));
-  box.insertAdjacentHTML('beforeend',`<div class="dt"><div class="note">きょうのお題・毎日1問、日替わり</div><div class="dname">${mo}月${dd}日のお題</div><div class="stars">${starHtml(records[DAILY_KEY+date]?.stars||0)}</div></div><button class="main dbtn">挑戦する</button><span class="chev">›</span>`);
+  box.insertAdjacentHTML('beforeend',`<div class="dt"><div class="note">${tr('daily.note')}</div><div class="dname">${tr('daily.name',{m:mo,d:dd})}</div><div class="stars">${starHtml(records[DAILY_KEY+date]?.stars||0)}</div></div><button class="main dbtn">${tr('daily.btn')}</button><span class="chev">›</span>`);
   box.onclick=()=>openDaily(date);box.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openDaily(date)}};
   STAGES.forEach((s,i)=>{
     const b=document.createElement('button');b.className='card';b.dataset.stage=i+1;
     b.append(paperCanvas(300,targets[i].L,targets[i].cuts,viewRot(targets[i].L)));
-    b.insertAdjacentHTML('beforeend',`<span class="nm">${i+1}. ${s.name}</span><span class="stars">${starHtml(records[i+1]?.stars||0)}</span>`);
+    b.insertAdjacentHTML('beforeend',`<span class="nm">${i+1}. ${stageName(i)}</span><span class="stars">${starHtml(records[i+1]?.stars||0)}</span>`);
     b.onclick=()=>show('stage',i);list.append(b);
   });
 }
 $('howStars').onclick=()=>{$('starsHelp').hidden=!$('starsHelp').hidden};
 function drawBook(){
-  const el=$('book');el.innerHTML=book.length?'':'<div class="empty">まだ空っぽです。開いた結晶をここに残せます</div>';
+  const el=$('book');el.innerHTML=book.length?'':`<div class="empty">${tr('book.empty')}</div>`;
   book.forEach((code,i)=>{
     let p;try{p=parseCode(code)}catch(e){return}
     const d=document.createElement('div');d.className='bk';const c=paperCanvas(200,layers(p.folds),p.cuts,viewRot(layers(p.folds)));
     c.title=code;c.onclick=()=>{applyCode(code,false);$('code').value=code};
-    const x=document.createElement('button');x.className='x';x.textContent='×';x.title='削除';x.setAttribute('aria-label','削除');
+    const x=document.createElement('button');x.className='x';x.textContent='×';x.title=tr('book.del');x.setAttribute('aria-label',tr('book.del'));
     x.onclick=()=>{book.splice(i,1);store('otte.book',book);drawBook()};
     d.append(c,x);el.append(d);
   });
 }
 $('save').onclick=()=>{
-  if(!st.cuts.length){say('切ってから図鑑に入れてください');return}
-  if(book.length>=30){say('図鑑は30個まで。どれか削除してください');return}
-  book.unshift(toCode(st.folds,st.cuts));store('otte.book',book);drawBook();say('図鑑に入れました');
+  if(!st.cuts.length){say(tr('book.cutFirst'));return}
+  if(book.length>=30){say(tr('book.full'));return}
+  book.unshift(toCode(st.folds,st.cuts));store('otte.book',book);drawBook();say(tr('book.saved'));
 };
 $('tabStage').onclick=()=>show('list');$('tabFree').onclick=()=>show('free');$('tabHow').onclick=()=>show('how');
 $('back').onclick=()=>show('list');
 $('tabLab').onclick=()=>openLab();
 function openLab(preset,play){show('lab');fitBoards();Lab.open(preset,play);fitBoards()}
-document.querySelectorAll('[data-lab]').forEach(b=>b.onclick=()=>openLab(b.dataset.lab));
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-lab]');if(b)openLab(b.dataset.lab)});   // 言語を切り替えると作り直されるので委ねる
 
 /* ---------- 折り列ソルバー ---------- */
 function solve(n){
-  if(!Number.isInteger(n)||n<1||n>24)return {ok:false,text:'1〜24の整数を入れてください',orders:[]};
+  if(!Number.isInteger(n)||n<1||n>24)return {ok:false,text:tr('sv.range'),orders:[]};
   const f=[];let m=2*n;
   for(let p=2;m>1;p++)while(m%p===0){f.push(p);m/=p}
-  const head=`とがり ${n} → 重なり ${2*n}${f.length>1?' = '+f.join('×'):''}`;
-  if(f.some(p=>p>7))return {ok:false,text:`${head} → この工房の折りボタン（2/3/5/7）では作れない`,orders:[]};
+  const head=tr('sv.head',{n,l:2*n,f:f.length>1?' = '+f.join('×'):''});
+  if(f.some(p=>p>7))return {ok:false,text:tr('sv.no',{h:head}),orders:[]};
   const orders=new Set();
   const perm=(done,rest)=>{if(!rest.length)orders.add(done.map(x=>'F'+x).join(' '));
     rest.forEach((x,i)=>perm(done.concat(x),rest.slice(0,i).concat(rest.slice(i+1))))};
   perm([2],f.slice(1));
   const list=[...orders];
-  return {ok:true,text:`${head} → 最少の折り：${list[0]}（${f.length}回）`,orders:list};
+  return {ok:true,text:tr('sv.ok',{h:head,o:list[0],n:f.length}),orders:list};
 }
 function showSolve(){
   const r=solve(Number($('solveN').value)), out=$('solveOut');
   out.innerHTML=`<p><b>${r.text}</b></p>`;
   for(const o of r.orders){
-    const b=document.createElement('button');b.textContent=o+' で自由に遊ぶ';b.style.margin='0 6px 6px 0';
+    const b=document.createElement('button');b.textContent=tr('sv.play',{o});b.style.margin='0 6px 6px 0';
     b.onclick=()=>{show('free');clearTransient();st.folds=parseCode(o).folds;st.cuts=[];render()};
     out.append(b);
   }
@@ -637,11 +640,73 @@ $('solveN').oninput=showSolve;showSolve();
 document.querySelectorAll('input[type=range]').forEach(r=>{const u=()=>r.style.setProperty('--p',(r.value-r.min)/((r.max-r.min)||1)*100+'%');r.addEventListener('input',u);new MutationObserver(u).observe(r,{attributes:true});u()});
 $('prevStage').onclick=()=>show('stage',stage-1);$('nextStage').onclick=()=>show('stage',stage+1);
 
+/* ---------- シェア（自動では投稿しない。開くのは投稿画面まで） ---------- */
+const SITE='https://jisou-kobo.github.io/otte-itto/';
+function shareData(){
+  if(mode!=='stage'||!lastResult||!lastResult.stars)return null;
+  const s=starText(lastResult.stars);
+  if(stage===DAILY){
+    const [,m,d]=dailyDate.split('-').map(Number);
+    return {text:tr('sh.daily',{m,d,s,today:dailyDate===today()}),url:SITE+'#d='+dailyDate};
+  }
+  return {text:tr('sh.stage',{n:stageName(stage),s,f:st.folds.length,c:st.cuts.length}),url:SITE+'#s='+(stage+1)};
+}
+/* スマホ（指で触る端末）は OS の共有シート、パソコンはリンクの小窓 */
+const touchOnly=()=>matchMedia('(hover:none) and (pointer:coarse)').matches;
+function openShareMenu(d){
+  const enc=encodeURIComponent, both=d.text+'\n'+d.url;
+  $('shX').href=`https://x.com/intent/post?text=${enc(d.text)}&url=${enc(d.url)}`;
+  $('shThreads').href=`https://www.threads.net/intent/post?text=${enc(both)}`;
+  $('shLine').href=`https://social-plugins.line.me/lineit/share?url=${enc(d.url)}`;
+  $('shBsky').href=`https://bsky.app/intent/compose?text=${enc(both)}`;
+  $('shareMenu').hidden=false;$('share').setAttribute('aria-expanded','true');
+}
+function closeShare(){$('shareMenu').hidden=true;$('share').setAttribute('aria-expanded','false')}
+function copyText(text){
+  const fallback=()=>{const a=document.createElement('textarea');a.value=text;a.setAttribute('readonly','');a.style.position='fixed';a.style.opacity='0';document.body.append(a);a.select();
+    let ok=false;try{ok=document.execCommand('copy')}catch(e){}a.remove();return ok};
+  if(navigator.clipboard&&window.isSecureContext)return navigator.clipboard.writeText(text).then(()=>true,()=>fallback());
+  return Promise.resolve(fallback());
+}
+$('share').onclick=()=>{
+  const d=shareData();if(!d)return;
+  if(!$('shareMenu').hidden){closeShare();return}
+  if(navigator.share&&touchOnly()){
+    navigator.share({title:document.title,text:d.text,url:d.url}).catch(e=>{if(e&&e.name!=='AbortError')openShareMenu(d)});
+    return;
+  }
+  openShareMenu(d);
+};
+$('shareMenu').addEventListener('click',e=>{if(e.target.closest('a'))setTimeout(closeShare,0)});
+$('shCopy').onclick=()=>{const d=shareData();closeShare();if(d)copyText(d.url).then(ok=>say(tr(ok?'sh.copied':'sh.copyFail')))};
+document.addEventListener('pointerdown',e=>{if(!$('shareMenu').hidden&&!e.target.closest('#shareMenu,#share'))closeShare()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('shareMenu').hidden){closeShare();$('share').focus()}});
+
+/* ---------- 言語 ---------- */
+$('lang').onclick=()=>I18N.set(I18N.lang==='en'?'ja':'en');
+I18N.onChange(()=>{
+  foldLabels();closeShare();$('confirm').hidden=true;hideCheer();say('');
+  if(mode==='list')drawList();
+  if(mode==='stage'||mode==='free'){if(mode==='free'){$('prevHelp').textContent=tr('help.free');drawBook()}render()}
+  showSolve();
+});
+
+/* ---------- 直接開く：#s=6（ステージ）・#d=2026-12-08（その日のお題） ---------- */
+function openFromHash(){
+  const h=location.hash, s=/^#s=(\d+)$/.exec(h), d=/^#d=(\d{4}-\d\d-\d\d)$/.exec(h);
+  let done=false;
+  if(s&&+s[1]>=1&&+s[1]<=STAGES.length){show('stage',+s[1]-1);done=true}
+  else if(d&&validDate(d[1])){openDaily(d[1]);done=true}
+  if(done)try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}
+}
+addEventListener('hashchange',openFromHash);
+
 window.game={
   applyCode, openStage:id=>show('stage',id-1), open:openPaper, fold,
   iou:id=>score(id-1), exportCode:()=>toCode(st.folds,st.cuts),
   record:id=>records[id]||null, connectivity:()=>{const c=connectivity(true);return {ok:c.ok,scraps:c.scraps,necks:c.necks,pieces:c.pieces,minNeck:c.minNeck}}, buildOk:()=>Connect.buildOk(layers(st.folds),st.cuts.map(cutPoly)), dailyInfo:d=>{const t=daily(d);return {code:t.code,spare:t.spare,sameV2:t.sameV2,sameV3:t.sameV3}}, daily:d=>daily(d).code, openDaily, stages:STAGES,
   state:()=>JSON.parse(JSON.stringify(st)),
-  toScreen:p=>view().to(p), solve
+  toScreen:p=>view().to(p), solve, shareData
 };
 show('list');
+openFromHash();

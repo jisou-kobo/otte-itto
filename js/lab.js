@@ -8,12 +8,14 @@ const PRESETS=Object.assign({},LabPresets,{
   // 乱数テスト（約8万形）で見つかった、今の計算では折り線のつじつまが合わない形のひとつ
   'うまく折れない例':[[9,36],[4,25],[5,19],[10,25],[10,32],[17,19],[10,21],[6,17],[14,10],[11,5],[30,12],[22,21],[19,22],[22,32],[16,32]].map(([x,y])=>[x/40,y/40])
 });
-let quickMs=0;
+let quickMs=0, msgFn=null, statsFn=null, resultFn=null;
+function setMsg(f){msgFn=f;el('labMsg').textContent=f?f():''}
+function setStats(f){statsFn=f;el('labStats').textContent=f?f():''}
 let pts=[], closed=false, name='五芒星', result=null, drag=-1, down=null;
 
 function compute(){
   stopFold();result=null;
-  let msg='';
+  let msg=null;
   if(closed){
     try{
       const quick=drag>=0, max=quick?30:Fold.MAX_BOUNCE;
@@ -22,9 +24,9 @@ function compute(){
       const perp=all.perp.filter(l=>l.pts.some((p,i)=>i&&crossesPaper(l.pts[i-1],p)));
       result={sk,perp,quick,truncated:all.truncated,fold:null,tmax:Math.max(.2,...sk.inner.nodes.map(n=>n.t))};
       if(!quick&&!all.truncated.length)result.fold=Fold.fold(sk);
-    }catch(e){result=null;msg='計算できません：'+e.message}
-  }else msg=pts.length?`点を順に置いて、最初の点を押すと閉じます（${pts.length}点）`:'紙の上を押して、多角形の頂点を置いてください';
-  el('labMsg').textContent=msg;
+    }catch(e){result=null;const m=e.message;msg=()=>tr('lab.fail',{m:I18N.core(m)})}
+  }else{const n=pts.length;msg=()=>n?tr('lab.placing',{n}):tr('lab.start')}
+  setMsg(msg);
   explain();
   draw();
 }
@@ -44,29 +46,23 @@ function state(){
   if(!result.fold)return 'unknown';
   return result.fold.ok?'ok':'failed';
 }
-const CLAIMS={
-  ok:'<b>本物の一刀切り</b>：盤面の線で紙を折ると、多角形の辺がすべて一本の直線の上に重なります。そこをまっすぐ1回切れば、この形が切り出せます（Demaine–Demaine–Lubiw の直線骨格法）。',
-  truncated:'<b style="color:#ffb35a">垂線が100回で止まっているので、この折り線は完全ではありません</b>（止まった先が紙の中なら × を付けています）。',
-  failed:'<b style="color:#ffb35a">この折り線ではつじつまが合いませんでした</b>（計算の限界です。正しい折り線はあるはずです）。',
-  unknown:'<b>直線骨格法の折り線</b>：この線で切り出せるかは、「折ってみる」で確かめられます。',
-  none:'<b>直線骨格法の折り線</b>：多角形を描くと、一刀切りのための折り線を計算します。'
-};
+const CLAIMS=st=>tr('lab.claim.'+st);
 function explain(){
   const st=state();
-  const m=/^<b>([^<]*)<\/b>：(.*)$/.exec(CLAIMS[st]);
-  el('labClaimH').textContent=m?m[1]:'この形の折り線';el('labClaim').innerHTML=m?m[2]:CLAIMS[st];
+  const m=/^<b>([^<]*)<\/b>[：:] ?(.*)$/.exec(CLAIMS(st));
+  el('labClaimH').textContent=m?m[1]:tr('lab.claimH');el('labClaim').innerHTML=m?m[2]:CLAIMS(st);
   let t='';
   if(result){
     const {sk,perp}=result;
-    t=`頂点 ${pts.length} ／ 内側の骨格 ${sk.inner.arcs.length}本 ／ 外側 ${sk.outer.arcs.length+sk.outer.rays.length}本 ／ 垂線 ${perp.length}本`;
+    t=tr('lab.info',{n:pts.length,a:sk.inner.arcs.length,b:sk.outer.arcs.length+sk.outer.rays.length,c:perp.length});
     if(!perp.length){
-      t+='。垂線が0本なので、折り線は骨格だけです';
-      if(name==='五芒星')t+='（中心から出る放射線10本。パズルのステージ6「一刀の星」と同じ折り方です。垂線が曲がる様子は「矢印」や「結晶のとがり」で見られます）';
+      t+=tr('lab.noPerp');
+      if(name==='五芒星')t+=tr('lab.starNote');
     }
   }
   el('labInfo').textContent=t;
   el('labFold').disabled=!result||st==='truncated';
-  el('labWhy').textContent=st==='truncated'?'打ち切りがあるので、折り線が完全ではありません':st==='failed'?'折った姿は出せません：'+result.fold.reason:'';
+  el('labWhy').textContent=st==='truncated'?tr('lab.why.trunc'):st==='failed'?tr('lab.why.fail',{r:I18N.core(result.fold.reason)}):'';
   el('labGame').hidden=st!=='ok';
 }
 function line(list,color,width,dash=[]){
@@ -109,12 +105,12 @@ function draw(){
 }
 /* ---------- 折ってみる ---------- */
 const ENDS=[.8,2.8,4.0,6.4];                       // 折り線・たたむ・一刀・開く の終わりの時刻（秒）
-const NAMES=['① 折り線','② たたむ','③ 一刀','④ 開く'];
+const NAMES=()=>tr('lab.step');
 let anim=null, raf=0;
 function stopFold(){
   if(!anim)return;
   cancelAnimationFrame(raf);raf=0;anim=null;
-  el('labPlayer').hidden=true;el('labSlide').hidden=true;el('labMiniBox').hidden=true;el('labStats').textContent='';
+  el('labPlayer').hidden=true;el('labSlide').hidden=true;el('labMiniBox').hidden=true;setStats(null);resultFn=null;
   el('labGameBox').hidden=true;el('labResult').hidden=true;el('labOnlyBox').hidden=true;
 }
 const mid=l=>l.reduce((a,p)=>[a[0]+p[0]/l.length,a[1]+p[1]/l.length],[0,0]);
@@ -140,9 +136,9 @@ function startFold(){
   const layers=Fold.maxLayers(pieces);
   anim={r,pieces,view0,view1,box,layers,t:0,playing:true,last:null,slider:null,hl:null,hlFrom:'',screen:[],game:null};
   el('labPlayer').hidden=false;el('labSlide').hidden=false;el('labMiniBox').hidden=false;el('labOnlyBox').hidden=false;
-  el('labK').max=pieces.length;el('labK').value=0;el('labHover').textContent=HOVER_HELP;
-  el('labStats').textContent=`ピース ${pieces.length} / 重なり最大 ${layers} 枚 / 辺のずれ ${r.edgeError.toExponential(0)}`+
-    (name==='五芒星'?'　｜　たたむと細いくさびになります。パズルのステージ6「一刀の星」（F2 F5）と同じ折り方です':'');
+  el('labK').max=pieces.length;el('labK').value=0;el('labHover').textContent=HOVER_HELP();
+  const star=name==='五芒星';
+  setStats(()=>tr('lab.stats',{p:pieces.length,l:layers,e:r.edgeError.toExponential(0)})+(star?tr('lab.starStats'):''));
   draw();raf=requestAnimationFrame(tick);
   return true;
 }
@@ -165,7 +161,7 @@ function setTime(t,playing){
 const clamp=v=>Math.max(0,Math.min(1,v)), ease=v=>v*v*(3-2*v);
 const PAPER_C=[251,245,233], ROSE=[232,92,78], GOLD='#ffc83d', CYAN='#35e0ff';
 const rgba=(c,a)=>`rgba(${c.join(',')},${a})`;
-const HOVER_HELP='たたんだ姿か、この図を指すと、同じピースが光ります';
+const HOVER_HELP=()=>tr('lab.hover');
 function path(ctx,l){ctx.beginPath();l.forEach((q,i)=>i?ctx.lineTo(...q):ctx.moveTo(...q));ctx.closePath()}
 /* ピースを s（0=元の位置、1=折った位置）まで動かす。target は折った位置の向きと重心 */
 function pose(p,s,end,phi,S){
@@ -248,8 +244,8 @@ function drawFold(){
     if(u<.8){g.fillStyle='#fff';g.beginPath();g.moveTo(x+14,y);g.lineTo(x-4,y-7);g.lineTo(x-4,y+7);g.fill()}
   }else if(drop<1)edges(moved,drop?`rgba(255,200,61,${1-drop})`:GOLD,stage===1&&u>.8?6:3.5);
   highlight();
-  label(NAMES[stage],drop===1?'形が抜けて、紙に穴が開きました':'赤＝多角形の内側、白＝外側、金＝多角形の辺（上下の順は表していません）');
-  el('labPause').textContent=anim.playing?'一時停止':t>=ENDS[3]?'もう一度':'再生';
+  label(NAMES()[stage],drop===1?tr('lab.dropped'):tr('lab.legend'));
+  el('labPause').textContent=anim.playing?tr('lab.pause'):t>=ENDS[3]?tr('lab.again'):tr('lab.play');
   drawMini();
 }
 /* 手で1枚ずつ：根のピースは動かさず、幅優先の順に k 枚目までを折った位置へ */
@@ -285,8 +281,8 @@ function drawSlider(){
     path(g,last.pts);g.lineWidth=2.5;g.stroke();
   }
   highlight();
-  label(`② たたむ（手で1枚ずつ）　${k} / ${n} 枚`,'水色の実線＝いま移したピース、点線＝その元の場所。金の点線＝一直線 ℓ');
-  el('labPause').textContent='再生';
+  label(tr('lab.slider',{k,n}),tr('lab.sliderNote'));
+  el('labPause').textContent=tr('lab.play');
 }
 function setSlider(k){
   if(!anim)return;
@@ -298,7 +294,7 @@ el('labK').oninput=()=>setSlider(+el('labK').value);
 function hover(set,from){
   if(!anim||anim.game)return;
   anim.hl=set.length?new Set(set):null;anim.hlFrom=from;
-  el('labHover').textContent=!set.length?HOVER_HELP:from==='main'?`ここには ${set.length} 枚重なっています`:'このピースの、たたんだ先が光っています';
+  el('labHover').textContent=!set.length?HOVER_HELP():from==='main'?tr('lab.here',{n:set.length}):tr('lab.where');
   if(!anim.playing)draw();
 }
 function hoverMain(e){
@@ -346,8 +342,8 @@ function startGame(){
   });
   anim.game={samples,side:1,drop:0,line:null,hint:false,score:null,groups:[...groups.values()],creases};
   el('labPlayer').hidden=true;el('labSlide').hidden=true;el('labOnlyBox').hidden=true;el('labGameBox').hidden=false;
-  el('labStats').textContent=`一刀チャレンジ：たたんだ紙の上を、なぞって直線を1本引いてください。線の片側が切り落とされます。${el('labSide').offsetTop>el('labLeft').offsetTop+20?'下':'右'}の図の形が抜ければ成功です。`;
-  el('labHover').textContent='金の線の内側がお題です。赤＝いまの線で抜ける所';
+  setStats(()=>tr('lab.game',{below:el('labSide').offsetTop>el('labLeft').offsetTop+20}));
+  el('labHover').textContent=tr('lab.gameHover');
   draw();
   return true;
 }
@@ -403,7 +399,7 @@ function shapeKey(list){
 const starText3=n=>'★'.repeat(n)+'☆'.repeat(3-n);
 function listPresets(){
   const v=el('labPreset').value;
-  el('labPreset').innerHTML='<option value="" hidden>（自分の形）</option>'+Object.entries(PRESETS).map(([n,l])=>{const r=book[shapeKey(l)];return `<option value="${n}">${n}${r&&r.stars?' '+'★'.repeat(r.stars):''}</option>`}).join('');
+  el('labPreset').innerHTML=`<option value="" hidden>${tr('lab.own')}</option>`+Object.entries(PRESETS).map(([n,l])=>{const r=book[shapeKey(l)];return `<option value="${n}">${I18N.preset(n)}${r&&r.stars?' '+'★'.repeat(r.stars):''}</option>`}).join('');
   el('labPreset').value=v;
 }
 function finish(){
@@ -414,7 +410,9 @@ function finish(){
   try{localStorage.setItem(BOOK,JSON.stringify(book))}catch(e){}
   listPresets();
   const box=el('labResult');
-  box.innerHTML=`<b>${pct(v)}%</b> <span class="stars">${starText3(stars)}</span><br>${G.miss?'紙が切れていません':stars?'一刀で切り出せた！':'おしい。90.0%で★'}<small>　最高 ${pct(book[key].iou)}%</small>`;
+  const miss=G.miss, best=book[key].iou;
+  resultFn=()=>`<b>${pct(v)}%</b> <span class="stars">${starText3(stars)}</span><br>${miss?tr('lab.notCut'):stars?tr('lab.win'):tr('lab.close')}<small>${tr('lab.best',{p:pct(best)})}</small>`;
+  box.innerHTML=resultFn();
   box.hidden=false;
   // 引いた線を隠さないよう、線が上のほうなら帯は下に出す
   const low=(G.line[0][1]+G.line[1][1])/2<300;
@@ -456,7 +454,7 @@ function drawGame(){
     const [p,q]=G.line, d=[q[0]-p[0],q[1]-p[1]], n=Math.hypot(...d)||1;
     g.strokeStyle='#fff';g.lineWidth=2;g.beginPath();g.moveTo(p[0]-d[0]/n*900,p[1]-d[1]/n*900);g.lineTo(p[0]+d[0]/n*900,p[1]+d[1]/n*900);g.stroke();
   }
-  label('一刀チャレンジ','直線を1本。どちら側が形になってもかまいません');
+  label(tr('lab.gameTitle'),tr('lab.gameNote'));
   // 開いた図：お題の輪郭と、抜ける所
   const c=el('labMini'), m=c.getContext('2d'), W=c.width, k=(W-8)/GN, l=gameLine();
   m.clearRect(0,0,W,W);m.fillStyle='#fbf5e9';m.fillRect(4,4,W-8,W-8);
@@ -497,7 +495,8 @@ function snip(){
   }catch(e){}
 }
 window.Snip=snip;
-el('snd').onclick=()=>{sound=!sound;const b=el('snd'),t=sound?'音：オン':'音：オフ';b.classList.toggle('on',sound);b.title=t;b.setAttribute('aria-label',t);snip()};
+function sndLabel(){const b=el('snd'),t=tr('snd',{on:sound});b.classList.toggle('on',sound);b.title=t;b.setAttribute('aria-label',t)}
+el('snd').onclick=()=>{sound=!sound;sndLabel();snip()};
 el('labHint').onclick=()=>{if(anim&&anim.game){anim.game.hint=true;draw()}};
 el('labQuit').onclick=()=>{stopFold();draw()};
 el('labFold').onclick=startFold;
@@ -532,7 +531,7 @@ cv.addEventListener('pointerdown',e=>{
     if(pts.length>=3){closed=true;compute()}      // 同じ所を二度押し＝閉じる
     return;
   }
-  if(pts.length>=40){el('labMsg').textContent='頂点は40個までです';return}
+  if(pts.length>=40){setMsg(()=>tr('lab.max'));return}
   pts.push(p);compute();
 });
 cv.addEventListener('pointermove',e=>{
@@ -547,7 +546,7 @@ for(const ev of ['pointerup','pointercancel'])cv.addEventListener(ev,()=>{
   drag=-1;
   // 重い形（ドラッグ中の計算の3倍が0.2秒を超えそうなとき）は、先に「計算中…」を出す
   if(quickMs*3<200){compute();return}
-  el('labMsg').textContent='計算中…';
+  setMsg(()=>tr('lab.busy'));
   requestAnimationFrame(()=>setTimeout(compute,0));
 });
 listPresets();
@@ -557,6 +556,17 @@ el('labUndo').onclick=()=>{name='';if(closed)closed=false;else pts.pop();el('lab
 for(const id of ['labSnap','labIn','labOut','labPerp','labWave'])el(id).onchange=draw;
 el('labT').oninput=()=>{el('labWave').checked=true;draw()};
 load('五芒星');
+I18N.onChange(()=>{
+  sndLabel();listPresets();
+  el('labMsg').textContent=msgFn?msgFn():'';
+  explain();
+  if(anim){
+    el('labStats').textContent=statsFn?statsFn():'';
+    el('labHover').textContent=anim.game?tr('lab.gameHover'):HOVER_HELP();
+    if(!el('labResult').hidden&&resultFn)el('labResult').innerHTML=resultFn();
+  }
+  draw();
+});
 window.Lab={
   open(n,play){if(n)load(n);else draw();if(play)startFold()},
   startFold, setTime, setSlider, startGame, record:()=>book[shapeKey(pts)]||null, ends:ENDS, claimState:state,
