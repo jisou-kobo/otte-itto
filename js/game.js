@@ -235,7 +235,7 @@ function fitBoards(){
   for(const id of ['board','lab']){
     const c=document.getElementById(id);
     if(!c.offsetParent)continue;
-    const top=c.getBoundingClientRect().top+scrollY, below=id==='lab'?225:mq.matches?$('below').offsetHeight+14:10;
+    const top=c.getBoundingClientRect().top+scrollY, below=id==='lab'?190:mq.matches?$('info').offsetHeight+$('controls').offsetHeight+40:24;
     const w=Math.min(600,c.parentElement.parentElement.clientWidth,Math.max(280,innerHeight-top-below))+'px';
     c.style.width=w;if(id==='board')$('boardWrap').style.width=w;
   }
@@ -244,35 +244,12 @@ addEventListener('resize',fitBoards);
 function stopAnim(){cancelAnimationFrame(anim);anim=0}
 function clearTransient(){stopAnim();pending=[];hover=null;opened=false;lastResult=null;$('confirm').hidden=true;hideCheer();$('boardWrap').classList.remove('opened')}
 
-/* スマホで右上に重ねた「開くとこうなる」の場所（盤面の座標）。無ければ null */
-function dockRect(){
-  const b=$('prevBox');
-  if(!b.classList.contains('dock')||b.classList.contains('big')||!board.offsetParent)return null;
-  const r=board.getBoundingClientRect(), q=b.getBoundingClientRect(), k=board.width/r.width;
-  if(!r.width)return null;
-  return [(q.left-r.left)*k,(q.top-r.top)*k,(q.right-r.left)*k,(q.bottom-r.top)*k].map(Math.round);
-}
 let fitCache=null;
-/* くさびの置き場所と大きさ。重ねた絵があれば、それに紙がかからない一番大きい置き方を探す */
-function fitView(L){
-  const th=TAU/L, W=board.width, H=board.height, box=dockRect(), key=L+'|'+box;
-  if(fitCache&&fitCache.key===key)return fitCache;
-  const half=th/2, w=2*Math.sin(Math.min(half,Math.PI/2));
-  const R=1.15, s0=Math.min((W-20)/(w*R),(H-20)/(R+.07)), rot=Math.PI/2-half, c=Math.cos(rot), n=Math.sin(rot);
-  let f={key,s:s0,ox:W/2,oy:H/2+s0*(R-.07)/2,rot,c,n};
-  if(box&&L>1){
-    const P=[];
-    for(let i=0;i<=64;i++){const a=th*i/64;P.push([1.1*Math.cos(a),1.1*Math.sin(a)])}
-    if(L>2)for(let i=0;i<=20;i++){P.push([1.1*i/20,0]);P.push([1.1*i/20*Math.cos(th),1.1*i/20*Math.sin(th)])}
-    const Q=P.map(([x,y])=>[x*c-y*n,x*n+y*c]);
-    const xs=Q.map(q=>q[0]), ys=Q.map(q=>q[1]), x0=Math.min(...xs), x1=Math.max(...xs), y0=Math.min(...ys);
-    const pad=8, hit=(ox,oy,sc)=>Q.some(([X,Y])=>{const u=ox+X*sc, v=oy-Y*sc;return u>box[0]-pad&&u<box[2]+pad&&v>box[1]-pad&&v<box[3]+pad});
-    search:for(let k=1;k>=.55;k-=.02){
-      const sc=s0*k, oy=H-10+y0*sc;
-      for(const ox of [W/2-(x0+x1)/2*sc, 10-x0*sc]){if(!hit(ox,oy,sc)){f={key,s:sc,ox,oy,rot,c,n};break search}}
-    }
-  }
-  return fitCache=f;
+function fitView(L){              // くさびを盤面いっぱいに置く大きさと位置
+  if(fitCache&&fitCache.L===L)return fitCache;
+  const th=TAU/L, W=board.width, H=board.height, half=th/2, w=2*Math.sin(Math.min(half,Math.PI/2));
+  const R=1.15, s=Math.min((W-20)/(w*R),(H-20)/(R+.07)), rot=Math.PI/2-half;
+  return fitCache={L,s,ox:W/2,oy:H/2+s*(R-.07)/2,rot,c:Math.cos(rot),n:Math.sin(rot)};
 }
 function view(){                     // くさび座標 ⇔ 画面
   const L=layers(st.folds), th=TAU/L, {s,ox,oy,rot,c,n}=fitView(L);
@@ -300,7 +277,7 @@ function drawBoard(){
     const L=layers(st.folds), rot=viewRot(mode==='stage'?targets[stage].L:L);
     drawPaper(bg,W,paperCanvas(W,L,st.cuts,rot,openCount));
     if(openConn&&!openConn.ok&&openCount>=L)drawFallen(bg,W,openConn,rot);
-    bg.fillStyle='#9fb0d8';bg.font='14px sans-serif';bg.fillText('タップで、折った紙にもどる',14,H-14);
+    bg.fillStyle='#7f8db5';bg.font='14px sans-serif';bg.fillText('タップで、折った紙にもどる',16,H-16);
     return;
   }
   const v=view();
@@ -324,7 +301,7 @@ function drawBoard(){
   bg.save();path(bg,sp);bg.clip();bg.fillStyle=bg.createPattern(hatch,'repeat');
   for(const c of st.cuts){path(bg,cutPoly(c).map(v.to));bg.fill()}
   bg.restore();
-  path(bg,sp);bg.strokeStyle='#e9a33b';bg.lineWidth=2;bg.stroke();
+  path(bg,sp);bg.strokeStyle='#cfc4ad';bg.lineWidth=2;bg.stroke();
   // 引いた線
   bg.lineWidth=1.5;bg.strokeStyle='#d0342c';bg.setLineDash([6,4]);
   for(const c of st.cuts){
@@ -365,7 +342,7 @@ function drawPreview(){
   if(L>1){        // いま切っているくさびの場所
     const R=W/2*.94, th=TAU/L;
     pg.save();pg.translate(W/2,W/2);pg.beginPath();if(L>2)pg.moveTo(0,0);pg.arc(0,0,R,-rot-th,-rot);pg.closePath();
-    pg.strokeStyle='#e9a33b';pg.lineWidth=3;pg.setLineDash([10,8]);pg.stroke();pg.restore();
+    pg.strokeStyle='#7fb8ff';pg.lineWidth=3;pg.setLineDash([10,8]);pg.stroke();pg.restore();
   }
 }
 function updateStatus(){
@@ -379,30 +356,30 @@ function updateStatus(){
   });
   $('toolP').classList.toggle('on',tool==='P');$('toolL').classList.toggle('on',tool==='L');
   $('toolP').disabled=$('toolL').disabled=L===1;
-  $('open').disabled=L===1||(mode==='stage'&&!st.cuts.length);
-  $('open').textContent=mode==='stage'?'開いて採点':'開く';
+  const nextUp=mode==='stage'&&opened&&lastResult&&lastResult.stars>0;
+  $('open').disabled=!nextUp&&(L===1||(mode==='stage'&&!st.cuts.length));
+  $('open').textContent=nextUp?(stage<STAGES.length-1?'次のお題へ ›':'一覧へもどる'):mode==='stage'?'開いて採点':'開く';
 }
 const pctOf=v=>Math.floor(v*1000+1e-6)/10;      // 表示も合否も記録も小数1桁切り捨て
 const passed=v=>pctOf(v)>=85;
 function updateResult(){
   const el=$('result');
-  el.hidden=mode!=='stage';
-  if(mode!=='stage')return;
-  const t=targets[stage], v=score(stage), L=layers(st.folds);
-  const pc=Math.floor(pctOf(v));
-  $('chip').textContent=st.cuts.length?`そっくり度 ${pc}%`:'';$('chip').style.visibility=st.cuts.length?'':'hidden';
-  let html=`お題とのそっくり度 <b style="font-size:22px">${pc}%</b> <small>（85%でクリア）</small><div class="meter"><i class="${passed(v)?'ok':''}" style="width:${pc}%"></i><u></u></div>`;
+  $('score').hidden=mode!=='stage';$('freeInfo').hidden=mode==='stage';
+  if(mode!=='stage'){el.innerHTML='';return}
+  const t=targets[stage], v=score(stage), L=layers(st.folds), pc=Math.floor(pctOf(v));
+  $('scoreNum').textContent=pc+'%';
+  $('meterBar').style.width=pc+'%';$('meterBar').classList.toggle('ok',passed(v));
+  let html='';
   if(lastResult){
-    html+=lastResult.stars?`<br><span class="stars">${'★'.repeat(lastResult.stars)}${'☆'.repeat(3-lastResult.stars)}</span> クリア！`
-      :'<br>まだ一致していません。もどって直そう。';
+    html+=lastResult.stars?`<span class="clr">${'★'.repeat(lastResult.stars)} クリア！</span>`:'まだ一致していません。紙をタップしてもどり、直してみよう。';
     if(lastResult.stars===1)html+=`<br><small>${t.parF}回以内で折ると★★</small>`;
     if(lastResult.stars===2)html+=`<br><small>${t.parC}回以内で切って、紙がバラバラにならなければ★★★</small>`;
-    if(!lastResult.conn.ok&&st.cuts.length)html+=`<br><b style="color:#ffb35a">✂ ${apartText(lastResult.conn)}</b>`;
+    if(!lastResult.conn.ok&&st.cuts.length)html+=`<br><span class="warn">${apartText(lastResult.conn)}</span>`;
   }
-  if(stage===5&&lastResult?.stars)html+='<br><button class="link" id="toLab">研究室で、ふつうの紙の星の一刀切りを見る →</button>';
+  if(stage===5&&lastResult?.stars)html+='<br><button class="txt" id="toLab">ふつうの紙での星の一刀切りを、研究室で見る ›</button>';
   if(st.cuts.length&&!passed(v)){
-    if(L!==t.L)html+=`<br>💡 とがりの数が合っていないかも。お題は${t.L/2}つです`;
-    else if(passed(iouMask(t.mask,mask(L,st.cuts,TAU/L))))html+='<br>💡 形は合っていそう。左右を逆にして切ってみて';
+    if(L!==t.L)html+=`${html?'<br>':''}とがりの数が合っていないかも。お題は${t.L/2}つです`;
+    else if(passed(iouMask(t.mask,mask(L,st.cuts,TAU/L))))html+=`${html?'<br>':''}形は合っていそう。左右を逆にして切ってみて`;
   }
   el.innerHTML=html;
   if($('toLab'))$('toLab').onclick=()=>openLab('五芒星',true);
@@ -412,19 +389,17 @@ const FOLD_NAME={2:'半分',3:'3つ折り',5:'5つ折り',7:'7つ折り'};
 function foldIcon(f){            // 丸い紙を f つに分けて、1つ分を塗った小さな絵
   const r=12,c=15,seg=TAU/f,a0=-Math.PI/2,P=a=>`${(c+r*Math.cos(a)).toFixed(2)} ${(c+r*Math.sin(a)).toFixed(2)}`;
   let lines='';for(let i=0;i<f;i++)lines+=`M${c} ${c}L${P(a0+i*seg)}`;
-  return `<svg viewBox="0 0 30 30"><circle cx="${c}" cy="${c}" r="${r}" fill="none" stroke="#7d8bb5" stroke-width="1.2" stroke-dasharray="2 2"/>`+
-    `<path d="M${c} ${c}L${P(a0)}A${r} ${r} 0 ${seg>Math.PI?1:0} 1 ${P(a0+seg)}Z" fill="#fbf5e9"/><path d="${lines}" stroke="#e9a33b" stroke-width="1" fill="none"/></svg>`;
+  return `<svg viewBox="0 0 30 30"><circle cx="${c}" cy="${c}" r="${r}" fill="none" stroke-width="1.2" stroke-dasharray="2 2"/>`+
+    `<path class="pp" d="M${c} ${c}L${P(a0)}A${r} ${r} 0 ${seg>Math.PI?1:0} 1 ${P(a0+seg)}Z"/><path class="ln" d="${lines}" stroke-width="1" fill="none"/></svg>`;
 }
 document.querySelectorAll('[data-f]').forEach(b=>{b.innerHTML=foldIcon(+b.dataset.f)+FOLD_NAME[b.dataset.f]});
 const mq=matchMedia('(max-width:760px)');
-function placePrev(){            // スマホは「開くとこうなる」を紙の右上に小さく重ねる
-  const box=$('prevBox');
-  // PCは紙を大きく左に、「開くとこうなる」と操作は右の列に
-  if(mq.matches){if(box.parentElement!==$('boardWrap'))$('boardWrap').append(box);box.classList.add('dock');$('boardWrap').after($('below'))}
-  else{if(box.parentElement!==$('right'))$('right').prepend(box);box.classList.remove('dock','big');box.after($('below'))}
-}
-mq.addEventListener('change',()=>{placePrev();fitBoards()});placePrev();
-$('prevBox').onclick=()=>{if(mq.matches){$('prevBox').classList.toggle('big');drawBoard()}};
+mq.addEventListener('change',fitBoards);
+$('prev').onclick=()=>{          // 押すと大きく見る
+  const v=document.createElement('div');v.id='veil';
+  const c=document.createElement('canvas');c.width=c.height=680;c.getContext('2d').drawImage(prev,0,0);
+  v.append(c);v.onclick=()=>v.remove();document.body.append(v);
+};
 let cheerT=0;
 function hideCheer(){clearTimeout(cheerT);const c=$('cheer');c.hidden=true;c.classList.remove('fade');c.innerHTML=''}
 function cheer(n){               // クリアのごほうび：★がぽんと出て、雪が少し舞う
@@ -437,15 +412,15 @@ function cheer(n){               // クリアのごほうび：★がぽんと�
 }
 function render(){drawBoard();drawPreview();updateStatus();updateResult();updateHead();fitBoards()}
 const starText=n=>'★'.repeat(n)+'☆'.repeat(3-n);
+const starHtml=n=>'★'.repeat(n)+(n<3?`<span class="no">${'☆'.repeat(3-n)}</span>`:'');
 function updateHead(){
   if(mode!=='stage')return;
   const t=targets[stage];
   $('stageName').textContent=stage===DAILY?`きょうのお題 ${dailyDate}`:`${stage+1}. ${STAGES[stage].name}`;
   if(stage===DAILY&&dailyDate!==today())$('stageName').textContent=`${dailyDate} のお題`;
-  $('parText').textContent=`目標：${t.parF}回折って${t.parC}回切る`;
-  $('stageStars').textContent=starText(records[recKey(stage)]?.stars||0);
+  $('parText').textContent=`目標　${t.parF}回折って${t.parC}回切る`;
+  $('stageStars').innerHTML=starHtml(records[recKey(stage)]?.stars||0);
   const r=records[recKey(stage)];
-  $('prevTitle').innerHTML='<b>開くとこうなる</b>';
   $('prevHelp').innerHTML=`「開くとこうなる」の見かた：水色がお題の紙です。白く見える所は切り足りない所、暗い青は切りすぎた所。点線は、いま切っている場所です。${r?`<br>これまでの最高：そっくり度 ${pctOf(r.iou).toFixed(1)}%${r.moves!=null?`・最少 ${r.moves}手`:''}`:''}`;
 }
 
@@ -470,6 +445,10 @@ function undo(){
   $('confirm').hidden=true;say('');render();
 }
 function reset(){clearTransient();st.folds=[];st.cuts=[];say('');render()}
+function askReset(){
+  if(!st.folds.length&&!st.cuts.length)return;
+  pendingFold=-1;$('confirmText').textContent='最初からやり直しますか？ 折りも切りも消えます。';$('yes').textContent='最初からにする';$('confirm').hidden=false;
+}
 function addCut(c){st.cuts.push(c);pending=[];lastResult=null;say('切りました。よければ「開いて採点」');render()}
 function setTool(t){if(opened)clearTransient();tool=t;pending=[];say(t==='P'?'点を置いていき、最初の点を押すと切り抜けます':'2点で線を引いて、捨てる側を押します');render()}
 const connectivity=(neck=false)=>Connect.analyze(layers(st.folds),st.cuts.map(cutPoly),{r:Connect.PLAY,neck});
@@ -557,10 +536,10 @@ document.addEventListener('keydown',e=>{
 });
 
 document.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>fold(+b.dataset.f));
-$('undo').onclick=undo;$('reset').onclick=reset;
+$('undo').onclick=undo;$('reset').onclick=askReset;
 $('toolP').onclick=()=>setTool('P');$('toolL').onclick=()=>setTool('L');
-$('open').onclick=openPaper;
-$('yes').onclick=()=>{reset();if(pendingFold===2)fold(2);else say(`新しい紙です。まず「半分」、そのあと「${pendingFold}つ折り」`)};
+$('open').onclick=()=>{if(mode==='stage'&&opened&&lastResult&&lastResult.stars>0){stage<STAGES.length-1?show('stage',stage+1):show('list');return}openPaper()};
+$('yes').onclick=()=>{reset();if(pendingFold===-1)return;if(pendingFold===2)fold(2);else say(`新しい紙です。まず「半分」、そのあと「${pendingFold}つ折り」`)};
 $('no').onclick=()=>{$('confirm').hidden=true};
 $('export').onclick=()=>{$('code').value=toCode(st.folds,st.cuts);$('code').select()};
 $('import').onclick=()=>{if(!$('code').value.trim()){say('コードが空です');return}try{applyCode($('code').value,false);say('読み込みました')}catch(e){say('読み込めません：'+e.message)}};
@@ -584,39 +563,37 @@ function show(m,i){
   $('playView').hidden=m!=='stage'&&m!=='free';$('labView').hidden=m!=='lab';
   $('tabStage').classList.toggle('on',m==='list'||m==='stage');
   $('tabFree').classList.toggle('on',m==='free');$('tabLab').classList.toggle('on',m==='lab');$('tabHow').classList.toggle('on',m==='how');
-  $('stageBar').hidden=m!=='stage';$('bookArea').hidden=m!=='free';$('code').value='';
+  $('stageBar').hidden=m!=='stage';$('playView').classList.toggle('stg',m==='stage');$('bookArea').hidden=m!=='free';$('code').value='';
   if(m==='list')drawList();
   if(m==='stage'||m==='free'){
     const k=m==='free'?'free':'s'+recKey(stage);
     st=saved[k]||(saved[k]={folds:[],cuts:[]});
     if(m==='stage'){$('prevStage').disabled=stage===0||stage===DAILY;$('nextStage').disabled=stage>=STAGES.length-1}
-    else{$('prevTitle').innerHTML='<b>開くとこうなる</b>';$('prevHelp').textContent='水色はありません（自由に遊ぶ）。点線は、いま切っている場所です。';drawBook()}
+    else{$('prevHelp').textContent='水色はありません（自由に遊ぶ）。点線は、いま切っている場所です。';drawBook()}
     render();
   }
 }
 function drawList(){
   const list=$('list');list.innerHTML='';
-  const date=today(), t=daily(date), box=$('daily');box.innerHTML='';
-  const c=paperCanvas(160,t.L,t.cuts,viewRot(t.L));c.style.width='72px';
-  const d=document.createElement('button');d.className='card';d.id='dailyBtn';
-  d.append(c);d.insertAdjacentHTML('beforeend',`<span><b>きょうのお題</b> <small>${date}</small><br><span class="stars">${starText(records[DAILY_KEY+date]?.stars||0)}</span></span>`);
-  d.onclick=()=>openDaily(date);box.append(d);
-  box.insertAdjacentHTML('beforeend','<small>毎日1問、日替わりのお題です。</small>');
+  const date=today(), t=daily(date), box=$('daily'), [y,mo,dd]=date.split('-').map(Number);
+  box.innerHTML='';box.append(paperCanvas(224,t.L,t.cuts,viewRot(t.L)));
+  box.insertAdjacentHTML('beforeend',`<div class="dt"><div class="note">きょうのお題・毎日1問、日替わり</div><div class="dname">${mo}月${dd}日のお題</div><div class="stars">${starHtml(records[DAILY_KEY+date]?.stars||0)}</div></div><button class="main dbtn">挑戦する</button><span class="chev">›</span>`);
+  box.onclick=()=>openDaily(date);box.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openDaily(date)}};
   STAGES.forEach((s,i)=>{
     const b=document.createElement('button');b.className='card';b.dataset.stage=i+1;
-    const c=paperCanvas(340,targets[i].L,targets[i].cuts,viewRot(targets[i].L));
-    b.append(c);
-    b.insertAdjacentHTML('beforeend',`<div>${i+1}. ${s.name}</div><div class="stars">${starText(records[i+1]?.stars||0)}</div>`);
+    b.append(paperCanvas(300,targets[i].L,targets[i].cuts,viewRot(targets[i].L)));
+    b.insertAdjacentHTML('beforeend',`<span class="nm">${i+1}. ${s.name}</span><span class="stars">${starHtml(records[i+1]?.stars||0)}</span>`);
     b.onclick=()=>show('stage',i);list.append(b);
   });
 }
+$('howStars').onclick=()=>{$('starsHelp').hidden=!$('starsHelp').hidden};
 function drawBook(){
-  const el=$('book');el.innerHTML=book.length?'':'<small>まだ空っぽです</small>';
+  const el=$('book');el.innerHTML=book.length?'':'<div class="empty">まだ空っぽです。開いた結晶をここに残せます</div>';
   book.forEach((code,i)=>{
     let p;try{p=parseCode(code)}catch(e){return}
-    const d=document.createElement('div'), c=paperCanvas(200,layers(p.folds),p.cuts,viewRot(layers(p.folds)));
+    const d=document.createElement('div');d.className='bk';const c=paperCanvas(200,layers(p.folds),p.cuts,viewRot(layers(p.folds)));
     c.title=code;c.onclick=()=>{applyCode(code,false);$('code').value=code};
-    const x=document.createElement('button');x.textContent='削除';
+    const x=document.createElement('button');x.className='x';x.textContent='×';x.title='削除';x.setAttribute('aria-label','削除');
     x.onclick=()=>{book.splice(i,1);store('otte.book',book);drawBook()};
     d.append(c,x);el.append(d);
   });
@@ -656,6 +633,8 @@ function showSolve(){
   }
 }
 $('solveN').oninput=showSolve;showSolve();
+/* つまみより左を塗る */
+document.querySelectorAll('input[type=range]').forEach(r=>{const u=()=>r.style.setProperty('--p',(r.value-r.min)/((r.max-r.min)||1)*100+'%');r.addEventListener('input',u);new MutationObserver(u).observe(r,{attributes:true});u()});
 $('prevStage').onclick=()=>show('stage',stage-1);$('nextStage').onclick=()=>show('stage',stage+1);
 
 window.game={

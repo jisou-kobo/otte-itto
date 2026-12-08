@@ -2,7 +2,7 @@
 (function(){
 'use strict';
 const cv=document.getElementById('lab'), g=cv.getContext('2d'), el=id=>document.getElementById(id);
-const SIZE=480, ORG=(600-SIZE)/2;                // 紙は盤面の80%の正方形。紙の座標は [0,1]^2・y上向き
+const SIZE=536, ORG=(600-SIZE)/2;                // 紙は盤面の約90%の正方形。紙の座標は [0,1]^2・y上向き
 const toS=p=>[ORG+p[0]*SIZE, ORG+(1-p[1])*SIZE];
 const PRESETS=Object.assign({},LabPresets,{
   // 乱数テスト（約8万形）で見つかった、今の計算では折り線のつじつまが合わない形のひとつ
@@ -53,7 +53,8 @@ const CLAIMS={
 };
 function explain(){
   const st=state();
-  el('labClaim').innerHTML=CLAIMS[st];
+  const m=/^<b>([^<]*)<\/b>：(.*)$/.exec(CLAIMS[st]);
+  el('labClaimH').textContent=m?m[1]:'この形の折り線';el('labClaim').innerHTML=m?m[2]:CLAIMS[st];
   let t='';
   if(result){
     const {sk,perp}=result;
@@ -104,7 +105,7 @@ function draw(){
   }
   if(pts.length)line([closed?pts.concat([pts[0]]):pts],'#17203f',3.5);
   g.restore();
-  pts.forEach((p,i)=>{const q=toS(p);g.beginPath();g.arc(q[0],q[1],!closed&&i===0?9:5,0,Math.PI*2);g.fillStyle=!closed&&i===0?'#e9a33b':'#17203f';g.fill();g.strokeStyle='#fff';g.lineWidth=1.5;g.stroke()});
+  pts.forEach((p,i)=>{const q=toS(p);g.beginPath();g.arc(q[0],q[1],!closed&&i===0?9:5,0,Math.PI*2);g.fillStyle=!closed&&i===0?'#7fb8ff':'#17203f';g.fill();g.strokeStyle='#fff';g.lineWidth=1.5;g.stroke()});
 }
 /* ---------- 折ってみる ---------- */
 const ENDS=[.8,2.8,4.0,6.4];                       // 折り線・たたむ・一刀・開く の終わりの時刻（秒）
@@ -496,7 +497,7 @@ function snip(){
   }catch(e){}
 }
 window.Snip=snip;
-el('snd').onclick=()=>{sound=!sound;const b=el('snd'),t=sound?'音：オン':'音：オフ';b.textContent=sound?'🔊':'🔇';b.title=t;b.setAttribute('aria-label',t);snip()};
+el('snd').onclick=()=>{sound=!sound;const b=el('snd'),t=sound?'音：オン':'音：オフ';b.classList.toggle('on',sound);b.title=t;b.setAttribute('aria-label',t);snip()};
 el('labHint').onclick=()=>{if(anim&&anim.game){anim.game.hint=true;draw()}};
 el('labQuit').onclick=()=>{stopFold();draw()};
 el('labFold').onclick=startFold;
