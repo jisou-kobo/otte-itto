@@ -485,7 +485,7 @@ function openPaper(){
   stopAnim();pending=[];hover=null;opened=true;
   if(mode==='stage')judge();
   openConn=connectivity();
-  if(mode==='free'&&!openConn.ok)say(apartText(openConn));
+  say(mode==='free'&&!openConn.ok?apartText(openConn):'');
   const L=layers(st.folds), step=Math.min(40,900/L), t0=performance.now();
   openCount=0;render();
   $('boardWrap').classList.add('opened');
